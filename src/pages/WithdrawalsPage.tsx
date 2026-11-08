@@ -1,7 +1,8 @@
 import { ArrowRightOutlined, ReloadOutlined } from '@ant-design/icons'
-import { Button, Card, Form, Input, Modal, Radio, Select, Space, Table, Tabs } from 'antd'
+import { Button, Form, Input, Modal, Radio, Select, Table, Tabs, Typography } from 'antd'
 import type { TableProps } from 'antd'
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { adminService } from '@/api/admin'
 import { adminKeys } from '@/api/keys'
 import {
@@ -10,10 +11,13 @@ import {
   type WithdrawalStatus,
   type WithdrawalView,
 } from '@/api/types'
+import { FilterCard } from '@/components/FilterCard'
 import { PageHeader } from '@/components/PageHeader'
 import { PartyLink } from '@/components/PartyLink'
 import { QueryError } from '@/components/QueryError'
 import { StatusTag } from '@/components/StatusTag'
+import { TableCard } from '@/components/TableCard'
+import { TableEmpty } from '@/components/TableEmpty'
 import { useApiMutation } from '@/hooks/useApiMutation'
 import { usePagedQuery } from '@/hooks/usePagedQuery'
 import { formatDateTime, formatMoney, formatNumber } from '@/lib/format'
@@ -27,17 +31,19 @@ interface ResolveForm {
 const STATUS_OPTIONS = statusOptions(WITHDRAWAL_STATUSES)
 
 export default function WithdrawalsPage() {
+  const [params, setParams] = useSearchParams()
+  const tab = params.get('tab') === 'charity' ? 'charity' : 'user'
   return (
     <>
       <PageHeader title="Chi trả" description="Duyệt yêu cầu rút tiền của người dùng và tổ chức từ thiện" />
-      <Card>
-        <Tabs
-          items={[
-            { key: 'user', label: 'Người dùng', children: <UserWithdrawals /> },
-            { key: 'charity', label: 'Tổ chức từ thiện', children: <CharityWithdrawals /> },
-          ]}
-        />
-      </Card>
+      <Tabs
+        activeKey={tab}
+        onChange={(key) => setParams(key === 'charity' ? { tab: 'charity' } : {}, { replace: true })}
+        items={[
+          { key: 'user', label: 'Người dùng', children: <UserWithdrawals /> },
+          { key: 'charity', label: 'Tổ chức từ thiện', children: <CharityWithdrawals /> },
+        ]}
+      />
     </>
   )
 }
@@ -73,7 +79,7 @@ function UserWithdrawals() {
           <div>
             <PartyLink id={row.user.id} name={row.user.name} />
           </div>
-          <small style={{ color: '#8c8c8c' }}>{row.user.email}</small>
+          <Typography.Text type="secondary">{row.user.email}</Typography.Text>
         </span>
       ),
     },
@@ -114,7 +120,7 @@ function UserWithdrawals() {
 
   return (
     <>
-      <Space style={{ marginBottom: 16 }} wrap>
+      <FilterCard>
         <Select
           allowClear
           placeholder="Trạng thái"
@@ -129,18 +135,21 @@ function UserWithdrawals() {
         <Button icon={<ReloadOutlined />} onClick={() => void query.refetch()} loading={query.isFetching}>
           Làm mới
         </Button>
-      </Space>
+      </FilterCard>
 
       <QueryError error={query.error} />
 
-      <Table<WithdrawalView>
-        rowKey="id"
-        loading={query.isLoading}
-        dataSource={query.data?.items ?? []}
-        columns={columns}
-        scroll={{ x: 1000 }}
-        pagination={pagination}
-      />
+      <TableCard>
+        <Table<WithdrawalView>
+          rowKey="id"
+          loading={query.isLoading}
+          dataSource={query.data?.items ?? []}
+          columns={columns}
+          scroll={{ x: 1000 }}
+          pagination={pagination}
+          locale={{ emptyText: <TableEmpty description="Chưa có yêu cầu chi trả nào" /> }}
+        />
+      </TableCard>
 
       <ResolveModal
         title={`Xử lý chi trả · ${target?.user.name ?? ''}`}
@@ -218,7 +227,7 @@ function CharityWithdrawals() {
 
   return (
     <>
-      <Space style={{ marginBottom: 16 }} wrap>
+      <FilterCard>
         <Select
           allowClear
           placeholder="Trạng thái"
@@ -233,18 +242,21 @@ function CharityWithdrawals() {
         <Button icon={<ReloadOutlined />} onClick={() => void query.refetch()} loading={query.isFetching}>
           Làm mới
         </Button>
-      </Space>
+      </FilterCard>
 
       <QueryError error={query.error} />
 
-      <Table<CharityWithdrawalView>
-        rowKey="id"
-        loading={query.isLoading}
-        dataSource={query.data?.items ?? []}
-        columns={columns}
-        scroll={{ x: 900 }}
-        pagination={pagination}
-      />
+      <TableCard>
+        <Table<CharityWithdrawalView>
+          rowKey="id"
+          loading={query.isLoading}
+          dataSource={query.data?.items ?? []}
+          columns={columns}
+          scroll={{ x: 900 }}
+          pagination={pagination}
+          locale={{ emptyText: <TableEmpty description="Chưa có yêu cầu chi từ thiện nào" /> }}
+        />
+      </TableCard>
 
       <ResolveModal
         title={`Xử lý chi trả từ thiện · ${target?.charityName ?? ''}`}

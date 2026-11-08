@@ -1,12 +1,15 @@
 import { ReloadOutlined } from '@ant-design/icons'
-import { Button, Card, Descriptions, Input, Select, Space, Table, Tag, Typography } from 'antd'
+import { Button, Descriptions, Select, Space, Table, Tag, Typography } from 'antd'
 import type { TableProps } from 'antd'
 import { opsService } from '@/api/admin'
 import { opsKeys } from '@/api/keys'
 import { type AdminAuditLogView } from '@/api/types'
 import { DateRangeFilter } from '@/components/DateRangeFilter'
+import { FilterCard } from '@/components/FilterCard'
 import { PageHeader } from '@/components/PageHeader'
 import { QueryError } from '@/components/QueryError'
+import { TableCard } from '@/components/TableCard'
+import { TableEmpty } from '@/components/TableEmpty'
 import { usePagedQuery } from '@/hooks/usePagedQuery'
 import { formatDateTime, formatNumber } from '@/lib/format'
 import { AUDIT_ACTION_LABELS, AUDIT_ENTITY_LABELS, adminTierLabel, labelOf, optionsFor } from '@/lib/labels'
@@ -46,11 +49,11 @@ export default function AuditLogPage() {
       width: 200,
       render: (_, row) =>
         row.admin ? (
-          <Space size={4} direction="vertical">
+          <Space size={4} orientation="vertical">
             <Typography.Link onClick={() => setFilter('adminId', row.admin?.id ?? null)}>
               {row.admin.name}
             </Typography.Link>
-            <small style={{ color: '#8c8c8c' }}>{adminTierLabel(row.admin.adminRole)}</small>
+            <Typography.Text type="secondary">{adminTierLabel(row.admin.adminRole)}</Typography.Text>
           </Space>
         ) : (
           <Typography.Text type="secondary">Tài khoản đã bị xoá</Typography.Text>
@@ -82,44 +85,38 @@ export default function AuditLogPage() {
         description="Mỗi thay đổi do quản trị viên thực hiện, kèm lý do họ đã nêu lúc đó"
       />
 
-      <Card style={{ marginBottom: 16 }}>
-        <Space wrap size={12}>
-          <Select
-            allowClear
-            placeholder="Hành động"
-            style={{ width: 280 }}
-            value={filters.action}
-            onChange={(value) => setFilter('action', value)}
-            options={optionsFor(Object.keys(AUDIT_ACTION_LABELS), AUDIT_ACTION_LABELS)}
-          />
-          <Select
-            allowClear
-            placeholder="Đối tượng"
-            style={{ width: 200 }}
-            value={filters.entity}
-            onChange={(value) => setFilter('entity', value)}
-            options={optionsFor(Object.keys(AUDIT_ENTITY_LABELS), AUDIT_ENTITY_LABELS)}
-          />
-          <DateRangeFilter from={filters.from} to={filters.to} onChange={(range) => setFilters(range)} />
-          {filters.adminId ? (
-            <Input
-              disabled
-              style={{ width: 240 }}
-              value="Đang lọc theo một người thao tác"
-            />
-          ) : null}
-          <Button icon={<ReloadOutlined />} onClick={() => void query.refetch()} loading={query.isFetching}>
-            Làm mới
-          </Button>
-          <Button type="text" onClick={clearFilters}>
-            Xoá bộ lọc
-          </Button>
-        </Space>
-      </Card>
+      <FilterCard>
+        <Select
+          allowClear
+          placeholder="Hành động"
+          style={{ width: 280 }}
+          value={filters.action}
+          onChange={(value) => setFilter('action', value)}
+          options={optionsFor(Object.keys(AUDIT_ACTION_LABELS), AUDIT_ACTION_LABELS)}
+        />
+        <Select
+          allowClear
+          placeholder="Đối tượng"
+          style={{ width: 200 }}
+          value={filters.entity}
+          onChange={(value) => setFilter('entity', value)}
+          options={optionsFor(Object.keys(AUDIT_ENTITY_LABELS), AUDIT_ENTITY_LABELS)}
+        />
+        <DateRangeFilter from={filters.from} to={filters.to} onChange={(range) => setFilters(range)} />
+        {filters.adminId ? (
+          <Typography.Text type="secondary">Đang lọc theo một người thao tác</Typography.Text>
+        ) : null}
+        <Button icon={<ReloadOutlined />} onClick={() => void query.refetch()} loading={query.isFetching}>
+          Làm mới
+        </Button>
+        <Button type="text" onClick={clearFilters}>
+          Xoá bộ lọc
+        </Button>
+      </FilterCard>
 
       <QueryError error={query.error} />
 
-      <Card>
+      <TableCard>
         <Table<AdminAuditLogView>
           rowKey="id"
           loading={query.isLoading}
@@ -127,12 +124,13 @@ export default function AuditLogPage() {
           columns={columns}
           scroll={{ x: 1100 }}
           pagination={pagination}
+          locale={{ emptyText: <TableEmpty description="Chưa có thao tác nào được ghi" /> }}
           expandable={{
             expandedRowRender: (row) => <AuditDetail detail={row.detail} entityId={row.entityId} />,
             rowExpandable: (row) => row.detail !== null || row.entityId !== null,
           }}
         />
-      </Card>
+      </TableCard>
     </>
   )
 }
@@ -152,7 +150,7 @@ function AuditDetail({ detail, entityId }: { detail: Record<string, unknown> | n
               key: 'entityId',
               label: 'Mã bản ghi',
               children: (
-                <Typography.Text copyable style={{ fontSize: 12 }}>
+                <Typography.Text copyable type="secondary">
                   {entityId}
                 </Typography.Text>
               ),

@@ -11,5 +11,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['src/**/*.spec.ts'],
+    // designContract.spec.ts reads src/index.css through `?raw`; Vitest stubs CSS imports otherwise.
+    css: true,
   },
 })

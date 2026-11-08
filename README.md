@@ -67,6 +67,35 @@ On Windows, Git Bash rewrites a leading-slash value into a Windows path, so a ma
 
 ## Notes
 
+- Giao diện tuân theo brand contract ở [`DESIGN.md`](../DESIGN.md) gốc repo (mục 5): token AntD khai
+  báo một lần trong `src/theme.ts` (bản sáng + bản tối), page không chứa hex cứng; khung trang danh
+  sách là `PageHeader → FilterCard → TableCard` và mọi bảng dùng `TableEmpty` tiếng Việt. Chrome của
+  console (sider, header, footer, pill trạng thái, dải nhận dạng, khung bảng) là lớp CSS `pt-*` trong
+  `src/index.css`, nên mọi màn cùng dùng một bộ biến `--pt-*` thay vì tự định vị riêng.
+- Gạch dưới tab đang chọn (`.ant-tabs-ink-bar`) **không trượt**: AntD animate nó bằng `width`/`left`/`right`
+  — ba thuộc tính layout — nên override về `transition: none`. Tab đang chọn vẫn phân biệt được vì nhãn
+  của nó đổi sang màu violet; đó là lý do bỏ được chuyển động mà không mất thông tin.
+- `src/lib/sections.ts` là nguồn duy nhất cho vị trí từng màn: `NAV_GROUPS` dựng menu sider,
+  `SECTION_META` dựng breadcrumb trong header (`Vận hành › Đơn thuê`) và nhãn nhóm cho từng mục.
+  `PageHeader` **không** in lại nhãn nhóm như kicker above h1 — một chữ ba chỗ là dấu hiệu của UI sinh
+  hàng loạt. Thêm màn mới là thêm một dòng ở bảng đó.
+- `TableCard` lót lưới **inside** viền card (`.pt-table-card.ant-card > .ant-card-body` = 12px 16px 16px,
+  bản ≤575px còn 10px 12px 12px). Padding khai báo trong CSS chứ không phải inline `styles` để breakpoint
+  giảm được nó, và vì bảng áp sát border chỉ 1px từng bị máy quét chấm là "cramped padding".
+- Chế độ giao diện có ba lựa chọn **Sáng / Tối / Theo hệ thống** trong bộ chọn Segmented ở góc phải
+  header, lưu trong `localStorage` (`pt_admin_theme`); mặc định là theo hệ thống và đổi theo OS ngay
+  khi OS chuyển.
+- Header hiển thị trạng thái nền tảng thật: chip "API đang hoạt động / Đang nối API… / Mất kết nối API"
+  đọc từ `GET /api/v2/health` (polling 60s) nằm ở footer. Nút thu/giãn thanh điều hướng nằm ở mép trái
+  header, cùng hàng với breadcrumb.
+- Dashboard có **hai phạm vi dữ liệu khác nhau, và tự nói ra**: `GET /admin/stats` không nhận tham số
+  kỳ nên hàng KPI + donut "Cơ cấu trạng thái đơn" là *toàn bộ thời gian* (donut mang pill "Toàn bộ thời
+  gian"); biểu đồ "Diễn biến đơn thuê" và thẻ "Trong kỳ" đọc từ `/admin/orders?from=` nên theo kỳ thật.
+  Kỳ không có đơn thì biểu đồ nhường chỗ cho trạng thái rỗng thay vì vẽ trục 0-4 rồi in chữ đè lên.
+- Biểu đồ "Diễn biến đơn thuê" đặt `viewBox` theo **bề rộng đo được** của thẻ, và việc đo gắn với
+  **callback ref** chứ không phải effect một lần lúc mount — nhánh kỳ trống không có svg để đo, nên nếu
+  chỗ đo biến mất thì lần mount sau vẫn vẽ `viewBox` cũ và toàn bộ nét + chữ trục bị kéo ngang.
+
 - Sign-in verifies the account through `GET /admin/stats`; a `403` means the account is not an admin,
   so the tokens are discarded and the console stays on the login page.
 - The access token lives in `localStorage`; a `401` triggers a single-flight refresh against
@@ -78,9 +107,22 @@ On Windows, Git Bash rewrites a leading-slash value into a Windows path, so a ma
 - Lists use `usePagedQuery`, writes use `useApiMutation`; both take their cache keys from
   `src/api/keys.ts` (`adminKeys`, `catalogKeys`, `publicConfigKey`) so a mutation invalidates every
   affected list at once. `QueryError` renders `ApiError` messages consistently.
+- An avatar field accepts either a full URL or a path the API returned (`/uploads/2026-11/….png`),
+  which `isStorableImageUrl()` allows and Ant Design's built-in `type: 'url'` rule used to reject.
+  "Chọn ảnh" in the charity dialog posts the file to `POST /uploads` (`src/api/uploads.ts`), writes
+  the returned path into the draft field and shows a preview; nothing is stored until "Đồng ý".
+  `resolveAssetUrl()` in `src/lib/assets.ts` turns those paths back into loadable URLs for the
+  `<Avatar>` in the user and charity tables.
 - Routes are split with React Router's route-level `lazy` in `src/app/router.tsx`: each page gets its
   own chunk (the largest page is ~36 kB) and the entry chunk is ~250 kB instead of the previous
   single 1.38 MB bundle. Ant Design still accounts for a ~590 kB shared vendor chunk on first load.
+
+- `src/__tests__/designContract.spec.ts` locks the accessibility floor described in `DESIGN.md` §5.7:
+  every `.pt-status` tone in `src/index.css` must clear 4.5:1 against its own tinted pill ground, the
+  dark semantic seeds must clear it *after* AntD's dark algorithm re-shades them (~0.87×), and neither
+  motion token may overshoot. It reads the stylesheet through `?raw`, which is why
+  `test.css: true` is set in `vite.config.ts` — Vitest stubs CSS imports otherwise and the spec would
+  silently parse an empty string.
 
 ## License
 

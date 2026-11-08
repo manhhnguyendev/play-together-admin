@@ -3,6 +3,10 @@
   color-scheme: light;
 }
 
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -16,5 +20,1395 @@ body,
 }
 
 body {
-  background: #f5f5f5;
+  background: var(--pt-canvas, #F6F7FB);
+}
+
+/* Scrollbars speak the brand palette instead of the OS default. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--pt-scroll-thumb, #C9CBE0) transparent;
+}
+
+:root[data-theme='dark'] {
+  --pt-scroll-thumb: #3A3F52;
+  --pt-scroll-thumb-hover: #4A5069;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--pt-scroll-thumb, #C9CBE0);
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--pt-scroll-thumb-hover, #A9ACCE);
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+
+/* Dashboard: hero band, KPI surfaces, chart chrome, queue and feed rows. */
+.pt-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  padding: 22px 24px;
+  color: #fff;
+  background: linear-gradient(120deg, #2F2A72 0%, #40389C 45%, #4E46C4 78%, #5B51D8 100%);
+}
+
+:root[data-theme='dark'] .pt-hero {
+  background: linear-gradient(120deg, #171632 0%, #232047 45%, #2C2E52 78%, #34346B 100%);
+}
+
+.pt-hero-art {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(420px 200px at 85% -20%, rgba(244, 183, 64, 0.35), transparent 70%),
+    radial-gradient(520px 260px at 10% 120%, rgba(137, 128, 255, 0.45), transparent 70%),
+    radial-gradient(300px 160px at 60% 0%, rgba(255, 133, 192, 0.22), transparent 70%);
+}
+
+.pt-hero-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.07'/%3E%3C/svg%3E");
+}
+
+.pt-hero-inner {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.pt-overline {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.pt-hero-title {
+  margin: 6px 0 8px;
+  font-size: 26px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+
+.pt-hero-live {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.pt-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #5CD6A0;
+  flex-shrink: 0;
+}
+
+.pt-dot-busy {
+  background: #F4B740;
+}
+
+.pt-hero-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.pt-hero .ant-segmented {
+  padding: 3px;
+  border-radius: 10px;
+}
+
+/* Light mode keeps near-black labels on a bright frosted track: at 0.42 white the composite over the
+   dark end of the hero was 3.5:1, and the labels must never be white while the white thumb slides. */
+:root:not([data-theme='dark']) .pt-hero .ant-segmented {
+  background: rgba(255, 255, 255, 0.72);
+}
+
+:root:not([data-theme='dark']) .pt-hero .ant-segmented .ant-segmented-item {
+  color: #171632;
+}
+
+:root:not([data-theme='dark']) .pt-hero .ant-segmented .ant-segmented-item:hover:not(.ant-segmented-item-selected) {
+  color: #171632;
+  background: rgba(255, 255, 255, 0.4);
+}
+
+:root[data-theme='dark'] .pt-hero .ant-segmented {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+:root[data-theme='dark'] .pt-hero .ant-segmented .ant-segmented-item {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+:root[data-theme='dark'] .pt-hero .ant-segmented .ant-segmented-item:hover:not(.ant-segmented-item-selected) {
+  color: #fff;
+}
+
+:root:not([data-theme='dark']) .pt-hero .ant-segmented .ant-segmented-item-selected,
+:root[data-theme='dark'] .pt-hero .ant-segmented .ant-segmented-item-selected {
+  background: #fff;
+  color: #171632;
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(23, 22, 50, 0.32);
+}
+
+/* AntD's thumb interpolates `width` alongside `transform`, which reflows the whole control on every
+   period change. Keep the slide, drop the resize. */
+.ant-segmented .ant-segmented-thumb.ant-segmented-thumb-motion-appear,
+.ant-segmented .ant-segmented-thumb.ant-segmented-thumb-motion-appear-active {
+  transition: transform var(--ant-motion-duration-slow) var(--ant-motion-ease-in-out);
+}
+
+.pt-hero-refresh.ant-btn {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: transparent;
+  color: #fff;
+}
+
+.pt-hero-refresh.ant-btn:hover {
+  background: rgba(255, 255, 255, 0.26);
+  color: #fff;
+}
+
+.pt-kpi {
+  border: 1px solid;
+  border-radius: 14px;
+  padding: 18px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.pt-kpi-link {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.pt-kpi-link:hover {
+  transform: translateY(-2px);
+  border-color: rgba(110, 100, 240, 0.45);
+  box-shadow: 0 10px 24px -14px rgba(27, 27, 47, 0.35);
+}
+
+.pt-kpi-link:focus-visible {
+  outline: 2px solid #6E64F0;
+  outline-offset: 2px;
+}
+
+.pt-kpi-label {
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.pt-kpi-value {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pt-kpi-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.pt-kpi-foot {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+.pt-meter {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(140, 140, 153, 0.18);
+  overflow: hidden;
+}
+
+/* scaleX, not width: animating a layout property reflows the whole KPI grid every frame. */
+.pt-meter > i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  border-radius: 999px;
+  transform-origin: left center;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pt-share {
+  display: flex;
+  height: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  gap: 2px;
+}
+
+.pt-share > i {
+  display: block;
+  height: 100%;
+}
+
+.pt-trend-legend {
+  display: inline-flex;
+  gap: 14px;
+  font-size: 12px;
+}
+
+.pt-legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.pt-skel {
+  display: inline-block;
+  border-radius: 8px;
+  background: linear-gradient(90deg, rgba(140, 140, 153, 0.14) 25%, rgba(140, 140, 153, 0.26) 37%, rgba(140, 140, 153, 0.14) 63%);
+  background-size: 400% 100%;
+  animation: pt-shimmer 1.4s ease infinite;
+}
+
+@keyframes pt-shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: 0 0; }
+}
+
+.pt-card.ant-card {
+  border-radius: 14px;
+}
+
+.pt-card .ant-card-head {
+  border-bottom-color: transparent;
+  padding-inline: 20px;
+  min-height: 52px;
+}
+
+.pt-card .ant-card-body {
+  padding: 20px;
+  padding-top: 8px;
+}
+
+.pt-chart-tip {
+  position: absolute;
+  top: 6px;
+  pointer-events: none;
+  background: var(--pt-tip-bg, #fff);
+  border: 1px solid rgba(140, 140, 153, 0.25);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 12px;
+  line-height: 1.7;
+  box-shadow: 0 8px 20px -12px rgba(27, 27, 47, 0.4);
+  white-space: nowrap;
+  z-index: 5;
+}
+
+:root[data-theme='dark'] .pt-chart-tip {
+  --pt-tip-bg: #20242F;
+}
+
+.pt-chart-tip i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+
+.pt-chart-draw {
+  animation: pt-fade 0.7s ease both;
+}
+
+@keyframes pt-fade {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+.pt-legend-row {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) 52px 44px;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px;
+  border-radius: 8px;
+  color: inherit;
+  font-size: 13px;
+}
+
+.pt-legend-row:hover {
+  background: rgba(110, 100, 240, 0.08);
+}
+
+.pt-legend-head {
+  padding-block: 2px 6px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.65;
+  border-bottom: 1px solid rgba(140, 140, 153, 0.25);
+  border-radius: 0;
+  margin-bottom: 4px;
+}
+
+.pt-legend-head:hover {
+  background: transparent;
+}
+
+.pt-legend-count {
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.pt-legend-head .pt-legend-count {
+  font-weight: 500;
+}
+
+.pt-legend-pct {
+  text-align: right;
+  opacity: 0.6;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A lifecycle state with no orders stays listed, just quieter, so the legend matches the filter. */
+.pt-legend-zero {
+  opacity: 0.55;
+}
+
+.pt-legend-zero .pt-legend-count {
+  font-weight: 500;
+}
+
+.pt-queue-label,
+.pt-queue-sub {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pt-queue-label {
+  font-size: 13px;
+}
+
+.pt-queue-sub {
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pt-tile {
+  border: 1px solid;
+  border-radius: 12px;
+  padding: 14px 16px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pt-tile-label {
+  font-size: 12.5px;
+}
+
+.pt-tile-value {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.pt-tile-sub {
+  font-size: 12px;
+}
+
+.pt-queue-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  color: inherit;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.pt-queue-row:hover {
+  background: rgba(110, 100, 240, 0.08);
+  border-color: rgba(110, 100, 240, 0.25);
+}
+
+.pt-queue-row[data-hot='true'] {
+  background: rgba(244, 183, 64, 0.1);
+  border-color: rgba(244, 183, 64, 0.35);
+}
+
+.pt-queue-count {
+  margin-left: auto;
+  min-width: 26px;
+  text-align: center;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: rgba(140, 140, 153, 0.16);
+  font-variant-numeric: tabular-nums;
+}
+
+.pt-queue-row[data-hot='true'] .pt-queue-count {
+  background: #F4B740;
+  color: #241A05;
+}
+
+.pt-audit-row {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 10px;
+  color: inherit;
+  transition: background 0.15s ease;
+}
+
+.pt-audit-row:hover {
+  background: rgba(110, 100, 240, 0.08);
+}
+
+.pt-audit-time {
+  padding-top: 2px;
+  font-size: 11px;
+  line-height: 1.6;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.pt-order-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 8px;
+  border-radius: 10px;
+  color: inherit;
+}
+
+.pt-order-row:hover {
+  background: rgba(110, 100, 240, 0.08);
+}
+
+.pt-avatar-initial {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 600;
+  font-size: 13px;
+  flex-shrink: 0;
+  /* Brand violet at 12-20% reads 3.4-3.8:1 as an initial, so the glyph carries its own
+     per-theme ink instead of inheriting --pt-accent. */
+  background: var(--pt-accent-soft);
+  color: var(--pt-avatar-fg);
+}
+
+.pt-rise {
+  animation: pt-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes pt-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pt-rise,
+  .pt-chart-draw,
+  .pt-skel {
+    animation: none;
+  }
+
+  .pt-kpi-link:hover {
+    transform: none;
+  }
+}
+
+@media (max-width: 575px) {
+  .pt-hero {
+    padding: 18px 16px;
+  }
+
+  .pt-hero-actions {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .pt-hero .ant-segmented .ant-segmented-item-label {
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+
+  .pt-trend-legend {
+    display: none;
+  }
+
+  .pt-queue-clean {
+    display: none;
+  }
+
+  .pt-order-row {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+
+  .pt-order-row > span:nth-child(2) {
+    flex: 1 1 calc(100% - 46px);
+  }
+
+  .pt-tile-value {
+    font-size: 19px;
+    white-space: nowrap;
+  }
+
+  .pt-kpi-value {
+    font-size: 24px;
+  }
+}
+
+/* Console shell: one layered ground for sider, header, content and footer. */
+:root {
+  --pt-sider-bg: #FBFBFE;
+  --pt-header-bg: rgba(255, 255, 255, 0.82);
+  --pt-surface: #FFFFFF;
+  --pt-hairline: #E4E6EF;
+  --pt-thead: #F0F1F6;
+  --pt-hover: rgba(110, 100, 240, 0.06);
+  --pt-overline: #666C7E;
+  --pt-text-1: #1B1B2F;
+  --pt-text-2: #5A5F73;
+  --pt-text-3: #666C7E;
+  --pt-accent: #5B51D8;
+  --pt-accent-soft: rgba(110, 100, 240, 0.12);
+  --pt-avatar-fg: #5D51EE;
+  --pt-star: #B4740F;
+  --pt-seg-track: #ECEEF5;
+  --pt-pop-bg: #FFFFFF;
+}
+
+:root[data-theme='dark'] {
+  --pt-sider-bg: #14161F;
+  --pt-header-bg: rgba(24, 27, 36, 0.82);
+  --pt-surface: #181B24;
+  --pt-hairline: #2A2E3B;
+  --pt-thead: #20242F;
+  --pt-hover: rgba(110, 100, 240, 0.1);
+  --pt-overline: #858BA2;
+  --pt-text-1: #F1F2F8;
+  --pt-text-2: #B4B9CB;
+  --pt-text-3: #8A90A6;
+  --pt-accent: #BCB3FF;
+  --pt-accent-soft: rgba(110, 100, 240, 0.2);
+  --pt-avatar-fg: #A9A2F7;
+  --pt-star: #F4B740;
+  --pt-seg-track: #20242F;
+  --pt-pop-bg: #20242F;
+}
+
+.pt-sider .ant-layout-sider-children {
+  display: flex;
+  flex-direction: column;
+}
+
+/* AntD animates the rail with `transition: width` (and the menu root with it), which reflows the whole
+   console for 200ms on every collapse. The rail snaps instead, and so do its rows: the icon and label
+   slots interpolate `margin`, which would keep reflowing for 300ms after the rail already stopped. */
+.pt-sider.ant-layout-sider,
+.pt-sider .ant-layout-sider-children,
+ul.pt-nav.ant-menu,
+ul.pt-nav.ant-menu .ant-menu-item-icon,
+ul.pt-nav.ant-menu .ant-menu-title-content,
+ul.pt-nav.ant-menu .anticon {
+  transition: none;
+}
+
+/* The tab underline is AntD's ink bar: it slides by interpolating `width`, `left` and `right`, i.e.
+   three layout properties, and the vertical Tabs variant does the same with `height`/`top`. The bar is
+   absolutely positioned so nothing else reflows, but the animation is still the layout kind, and the
+   active tab is already marked by its violet label — so the underline arrives instantly instead.
+   Four classes to outrank the runtime-injected AntD rule, which is three. */
+.ant-tabs .ant-tabs-nav .ant-tabs-ink-bar.ant-tabs-ink-bar-animated {
+  transition: none;
+}
+
+.pt-brand {
+  height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.pt-nav.ant-menu {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: transparent;
+  border-inline-end: none;
+  padding: 4px 12px 12px;
+}
+
+.pt-nav.ant-menu-inline .ant-menu-item {
+  width: 100%;
+  margin-inline: 0;
+  margin-block: 2px;
+  height: 40px;
+  line-height: 40px;
+}
+
+.pt-nav.ant-menu-inline .ant-menu-item::after {
+  display: none;
+}
+
+/* Collapsed rail: AntD sizes the item for a 16px glyph, so a 26px tile lands 4px right of the rail's
+   centre. Drop the rail's own inset and let the item span it, then centre the tile in it. */
+.pt-nav.ant-menu-inline-collapsed {
+  padding-inline: 0;
+}
+
+.pt-nav.ant-menu-inline-collapsed .ant-menu-item {
+  width: auto;
+  margin-inline: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 0;
+}
+
+.pt-nav.ant-menu-inline-collapsed .ant-menu-item .pt-nav-icon {
+  margin-inline-end: 0;
+}
+
+.pt-nav .ant-menu-item-group-title {
+  padding: 16px 12px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--pt-overline);
+}
+
+/* Collapsed rail: an ellipsised "V…" reads as a bug, so group titles become hairlines. */
+.pt-nav.ant-menu-inline-collapsed .ant-menu-item-group-title {
+  padding: 10px 8px 0;
+  font-size: 0;
+}
+
+.pt-nav.ant-menu-inline-collapsed .ant-menu-item-group-title::after {
+  content: '';
+  display: block;
+  height: 1px;
+  margin-top: 10px;
+  background: var(--pt-hairline);
+}
+
+.pt-nav-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: inline-grid;
+  place-items: center;
+  font-size: 13px;
+  margin-inline-end: 10px;
+  vertical-align: middle;
+  background: rgba(140, 140, 153, 0.14);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+/* AntD keeps its own `display: flex` on this slot, so the grid centring above never applies here —
+   centre for flex too, or the glyph parks against the tile's left edge. */
+.pt-nav.ant-menu .ant-menu-item .pt-nav-icon {
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.pt-nav .ant-menu-item-selected .pt-nav-icon {
+  background: var(--pt-accent-soft);
+  color: var(--pt-accent);
+}
+
+.pt-nav .ant-menu-item-selected::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 999px;
+  background: var(--pt-accent);
+}
+
+.pt-dot-down {
+  background: #E5484D;
+  animation: none;
+}
+
+.pt-collapse-btn.ant-btn {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 9px;
+  color: var(--pt-text-3);
+  background: transparent;
+}
+
+.pt-collapse-btn.ant-btn:hover {
+  color: var(--pt-accent);
+  background: var(--pt-accent-soft);
+}
+
+.pt-header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.pt-header.ant-layout-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  height: 60px;
+  line-height: normal;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-inline: 24px;
+  background: var(--pt-header-bg);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--pt-hairline);
+}
+
+.pt-crumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pt-crumb-group {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--pt-overline);
+  white-space: nowrap;
+}
+
+.pt-crumb-sep {
+  font-size: 9px;
+  color: var(--pt-text-3);
+}
+
+.pt-crumb-label {
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pt-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pt-theme-seg.ant-segmented {
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--pt-seg-track);
+}
+
+.pt-theme-seg.ant-segmented .ant-segmented-item {
+  border-radius: 999px;
+  min-width: 32px;
+}
+
+.pt-theme-seg.ant-segmented .ant-segmented-item-label {
+  padding-inline: 9px;
+  min-height: 26px;
+  line-height: 26px;
+}
+
+.pt-theme-seg.ant-segmented .ant-segmented-item-selected {
+  background: var(--pt-surface);
+  color: var(--pt-accent);
+  box-shadow: 0 1px 4px rgba(27, 27, 47, 0.18);
+}
+
+.pt-header-divider {
+  width: 1px;
+  height: 22px;
+  background: var(--pt-hairline);
+}
+
+.pt-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 10px 4px 4px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.pt-profile:hover {
+  background: var(--pt-hover);
+  border-color: var(--pt-hairline);
+}
+
+.pt-profile-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  font-weight: 700;
+  font-size: 13px;
+  color: #fff;
+  /* Gold is a foreground accent only: white initials sit on violet, which clears 4.5:1. */
+  background: linear-gradient(135deg, #473EB0 0%, #5B51D8 100%);
+}
+
+.pt-profile-avatar-lg {
+  width: 40px;
+  height: 40px;
+  font-size: 16px;
+}
+
+.pt-profile-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.25;
+}
+
+.pt-profile-text strong {
+  font-size: 13px;
+}
+
+.pt-profile-text small {
+  font-size: 11px;
+}
+
+.pt-profile-caret {
+  font-size: 10px;
+  color: var(--pt-text-3);
+}
+
+.pt-profile-pop {
+  min-width: 248px;
+  border: 1px solid var(--pt-hairline);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--pt-pop-bg);
+  box-shadow: 0 12px 32px -12px rgba(15, 15, 35, 0.35);
+}
+
+.pt-profile-pop .ant-dropdown-menu {
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+  padding: 6px;
+}
+
+.pt-profile-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-bottom: 1px solid var(--pt-hairline);
+  background: var(--pt-hover);
+}
+
+.pt-content.ant-layout-content {
+  padding: 24px;
+}
+
+.pt-footer.ant-layout-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 24px;
+  background: transparent;
+  border-top: 1px solid var(--pt-hairline);
+  font-size: 12px;
+  color: var(--pt-text-3);
+}
+
+.pt-footer-brand,
+.pt-footer-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pt-footer-sep {
+  width: 1px;
+  height: 12px;
+  background: var(--pt-hairline);
+}
+
+/* Page chrome shared by every list, form and detail screen. */
+.pt-page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.pt-page-title {
+  margin: 0 0 6px;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--pt-text-1);
+}
+
+.pt-page-desc {
+  margin: 0;
+  max-width: 640px;
+  font-size: 13px;
+  color: var(--pt-text-2);
+}
+
+.pt-page-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pt-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  background: var(--pt-surface);
+  border: 1px solid var(--pt-hairline);
+  border-radius: 12px;
+}
+
+.pt-table-card.ant-card {
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+/* The grid sits inside the card instead of touching its border: a header band flush with the frame
+   reads as an unstyled table. Three classes so this beats AntD's own body padding. */
+.pt-table-card.ant-card > .ant-card-body {
+  padding: 12px 16px 16px;
+}
+
+/* One table language console-wide: inner tables on detail screens match the list cards. */
+.pt-table-card .ant-table-thead > tr > th,
+.pt-content .ant-table-thead > tr > th {
+  padding-block: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pt-text-2);
+  background: var(--pt-thead);
+}
+
+.pt-table-card .ant-table-thead > tr > th::before,
+.pt-content .ant-table-thead > tr > th::before {
+  display: none;
+}
+
+.pt-table-card .ant-table-tbody > tr > td,
+.pt-content .ant-table-tbody > tr > td {
+  padding-block: 12px;
+}
+
+.pt-table-card .ant-table-tbody > tr,
+.pt-content .ant-table-tbody > tr {
+  transition: background 0.15s ease;
+}
+
+/* The card body already insets the grid by 16px, so the pager only needs its own top gap. */
+.pt-table-card .ant-pagination {
+  margin: 12px 0 0;
+}
+
+/* AntD grows a multi-select tag by animating its height, line-height and padding, which reflows the
+   rest of the form on every pick. Keep the fade, drop the resize. The class is repeated so this wins
+   against the runtime-injected AntD rule at equal specificity. */
+.ant-select-multiple .ant-select-content .ant-select-selection-item.ant-select-selection-item {
+  transition: opacity var(--ant-motion-duration-slow) var(--ant-motion-ease-in-out);
+}
+
+/* AntD puts `transition: all` on sortable headers, so every layout property (height, padding,
+   width) animates whenever a column resizes or a sort icon swaps in. Keep the hover fade it
+   actually needs and nothing else. */
+.pt-content .ant-table-wrapper .ant-table-thead th.ant-table-column-has-sorters {
+  transition:
+    background-color var(--ant-motion-duration-slow) var(--ant-motion-ease-in-out),
+    color var(--ant-motion-duration-slow) var(--ant-motion-ease-in-out);
+}
+
+.pt-table-card .ant-table-expanded-row > td {
+  background: var(--pt-hover);
+}
+
+/* Status pills: hue first, word second, legible in both themes. */
+.pt-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--st-bd);
+  background: var(--st-bg);
+  color: var(--st);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.pt-status > i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--st);
+  flex-shrink: 0;
+}
+
+/* The hue is the label colour, so each one has to clear 4.5:1 against its own tinted pill ground,
+   not against the card. Solved per pair (docs/product-audit.md §58). */
+.pt-status[data-tone='green'] { --st: #157B4B; --st-bg: rgba(21, 123, 75, 0.1); --st-bd: rgba(21, 123, 75, 0.28); }
+.pt-status[data-tone='gold'] { --st: #95600C; --st-bg: rgba(149, 96, 12, 0.1); --st-bd: rgba(149, 96, 12, 0.28); }
+.pt-status[data-tone='red'] { --st: #C0333A; --st-bg: rgba(192, 51, 58, 0.1); --st-bd: rgba(192, 51, 58, 0.28); }
+.pt-status[data-tone='blue'] { --st: #1666D7; --st-bg: rgba(22, 102, 215, 0.1); --st-bd: rgba(22, 102, 215, 0.28); }
+.pt-status[data-tone='cyan'] { --st: #0E7490; --st-bg: rgba(14, 116, 144, 0.1); --st-bd: rgba(14, 116, 144, 0.28); }
+.pt-status[data-tone='orange'] { --st: #BD3F0C; --st-bg: rgba(189, 63, 12, 0.1); --st-bd: rgba(189, 63, 12, 0.28); }
+.pt-status[data-tone='volcano'] { --st: #C6340C; --st-bg: rgba(198, 52, 12, 0.1); --st-bd: rgba(198, 52, 12, 0.28); }
+.pt-status[data-tone='purple'] { --st: #5B51D8; --st-bg: rgba(91, 81, 216, 0.1); --st-bd: rgba(91, 81, 216, 0.28); }
+.pt-status[data-tone='default'] { --st: #5A5F73; --st-bg: rgba(140, 140, 153, 0.12); --st-bd: rgba(140, 140, 153, 0.3); }
+
+:root[data-theme='dark'] .pt-status[data-tone='green'] { --st: #5CD6A0; --st-bg: rgba(92, 214, 160, 0.12); --st-bd: rgba(92, 214, 160, 0.32); }
+:root[data-theme='dark'] .pt-status[data-tone='gold'] { --st: #F4B740; --st-bg: rgba(244, 183, 64, 0.12); --st-bd: rgba(244, 183, 64, 0.32); }
+:root[data-theme='dark'] .pt-status[data-tone='red'] { --st: #FF7A85; --st-bg: rgba(255, 122, 133, 0.12); --st-bd: rgba(255, 122, 133, 0.32); }
+:root[data-theme='dark'] .pt-status[data-tone='blue'] { --st: #4096FF; --st-bg: rgba(64, 150, 255, 0.12); --st-bd: rgba(64, 150, 255, 0.32); }
+:root[data-theme='dark'] .pt-status[data-tone='cyan'] { --st: #22B8CF; --st-bg: rgba(34, 184, 207, 0.12); --st-bd: rgba(34, 184, 207, 0.32); }
+:root[data-theme='dark'] .pt-status[data-tone='orange'] { --st: #FF7A45; --st-bg: rgba(255, 122, 69, 0.12); --st-bd: rgba(255, 122, 69, 0.32); }
+:root[data-theme='dark'] .pt-status[data-tone='volcano'] { --st: #FF6B4A; --st-bg: rgba(255, 107, 74, 0.12); --st-bd: rgba(255, 107, 74, 0.32); }
+:root[data-theme='dark'] .pt-status[data-tone='purple'] { --st: #BCB3FF; --st-bg: rgba(188, 179, 255, 0.12); --st-bd: rgba(188, 179, 255, 0.32); }
+:root[data-theme='dark'] .pt-status[data-tone='default'] { --st: #A6ABC0; --st-bg: rgba(140, 140, 153, 0.16); --st-bd: rgba(140, 140, 153, 0.34); }
+
+/* Multi-value cells wrap onto new lines first and ellipsis only when one value alone exceeds the column. */
+.pt-tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+
+.pt-tag-fit {
+  margin-inline-end: 0;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pt-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 28px 16px;
+}
+
+.pt-empty-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  color: var(--pt-accent);
+  background: var(--pt-accent-soft);
+}
+
+.pt-empty-title {
+  font-size: 13px;
+  color: var(--pt-text-2);
+}
+
+/* Detail screens open with an identity band instead of a bare title. */
+.pt-identity {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 18px 20px;
+  margin-bottom: 16px;
+  background: var(--pt-surface);
+  border: 1px solid var(--pt-hairline);
+  border-radius: 14px;
+}
+
+.pt-identity-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: #fff;
+  /* Gold is a foreground accent only: white initials sit on violet, which clears 4.5:1. */
+  background: linear-gradient(135deg, #473EB0 0%, #5B51D8 100%);
+}
+
+.pt-identity-name {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--pt-text-1);
+}
+
+.pt-identity-sub {
+  font-size: 12.5px;
+  color: var(--pt-text-2);
+}
+
+.pt-identity-facts {
+  margin-left: auto;
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.pt-identity-fact {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pt-identity-fact > span {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pt-text-3);
+}
+
+.pt-identity-fact > strong {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--pt-text-1);
+}
+
+/* Login: brand panel beside the form, form alone on narrow screens. */
+.pt-login {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.pt-login-art {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+  padding: 48px;
+  color: #fff;
+  background: linear-gradient(150deg, #2F2A72 0%, #40389C 45%, #4E46C4 80%, #5B51D8 100%);
+}
+
+:root[data-theme='dark'] .pt-login-art {
+  background: linear-gradient(150deg, #171632 0%, #232047 45%, #2C2E52 80%, #34346B 100%);
+}
+
+.pt-login-art > * {
+  position: relative;
+}
+
+.pt-login-title {
+  margin: 10px 0 12px;
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.pt-login-lede {
+  margin: 0;
+  max-width: 420px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.pt-login-points {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pt-login-point {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.pt-login-point > i {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  font-style: normal;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.pt-login-side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  padding: 32px;
+  background: var(--pt-canvas, #F6F7FB);
+}
+
+.pt-login-card {
+  width: 400px;
+  max-width: 100%;
+}
+
+@media (max-width: 991px) {
+  .pt-login {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pt-login-art {
+    display: none;
+  }
+
+  .pt-login-side {
+    min-width: 0;
+    padding: 20px 16px;
+  }
+}
+
+@media (max-width: 575px) {
+  .pt-header.ant-layout-header {
+    padding-inline: 12px;
+    gap: 8px;
+  }
+
+  .pt-crumb-group,
+  .pt-crumb-sep {
+    display: none;
+  }
+
+  .pt-profile-text,
+  .pt-profile-caret,
+  .pt-header-divider {
+    display: none;
+  }
+
+  .pt-profile {
+    padding: 4px;
+  }
+
+  .pt-content.ant-layout-content {
+    padding: 16px;
+  }
+
+  /* A phone card is ~275px wide; 16px on each side would eat a column, so the inset narrows but the
+     grid still does not touch the frame. */
+  .pt-table-card.ant-card > .ant-card-body {
+    padding: 10px 12px 12px;
+  }
+
+  .pt-footer.ant-layout-footer {
+    padding: 12px 16px;
+  }
+
+  .pt-page-title {
+    font-size: 19px;
+  }
+
+  .pt-identity-facts {
+    margin-left: 0;
+    gap: 16px;
+  }
+
+  .pt-order-row > .pt-status {
+    margin-left: 46px;
+  }
 }

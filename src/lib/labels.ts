@@ -111,6 +111,19 @@ export const AUDIT_ENTITY_LABELS: Record<string, string> = {
 }
 
 /**
+ * Short forms of the config titles the API stores. The audit trail records only
+ * the key, so the feed needs its own wording; an unknown key falls back to itself.
+ */
+export const CONFIG_KEY_LABELS: Record<string, string> = {
+  'order.response_window_minutes': 'Thời gian phản hồi yêu cầu thuê',
+  'wallet.pending_release_hours': 'Thời gian chờ rút doanh thu',
+  'order.feedback_window_hours': 'Thời gian đánh giá và tố cáo',
+  'order.dispute_window_hours': 'Thời gian khiếu nại trước khi trả tiền',
+  'order.platform_fee_bps': 'Phí nền tảng',
+  'system.maintenance_mode': 'Chế độ bảo trì',
+}
+
+/**
  * Tiers shown next to an account name. The audit trail stores the tier as text,
  * so an unknown value is displayed rather than guessed at.
  */
@@ -151,9 +164,9 @@ export const STATUS_META: Record<string, StatusMeta> = {
   DISPUTED: { label: 'Chờ đối soát', color: 'gold' },
   SETTLED: { label: 'Hoàn thành', color: 'green' },
   ENDED_EARLY: { label: 'Kết thúc sớm', color: 'orange' },
-  CLOSED: { label: 'Đã đóng', color: 'default' },
-  ONLINE: { label: 'Online', color: 'green' },
-  OFFLINE: { label: 'Offline', color: 'default' },
+  CLOSED: { label: 'Đã huỷ', color: 'default' },
+  ONLINE: { label: 'Trực tuyến', color: 'green' },
+  OFFLINE: { label: 'Ngoại tuyến', color: 'default' },
   BUSY: { label: 'Đang bận', color: 'orange' },
   MAINTAIN: { label: 'Bảo trì', color: 'purple' },
   FLAGGED: { label: 'Bị gắn cờ', color: 'volcano' },

@@ -1,6 +1,6 @@
 import { ArrowLeftOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
-import { Alert, Button, Card, Descriptions, Progress, Space, Table, Tag, Typography } from 'antd'
+import { Alert, Button, Card, Descriptions, Progress, Space, Table, Tag, Typography, theme } from 'antd'
 import type { TableProps } from 'antd'
 import { Link, useParams } from 'react-router-dom'
 import { opsService } from '@/api/admin'
@@ -8,7 +8,8 @@ import { opsKeys } from '@/api/keys'
 import type { AdminOrderRowDto, BehaviorHistoryItemDto } from '@/api/types'
 import { PageHeader } from '@/components/PageHeader'
 import { QueryError } from '@/components/QueryError'
-import { StatusTag } from '@/components/StatusTag'
+import { StatusTag, ToneTag } from '@/components/StatusTag'
+import { TableEmpty } from '@/components/TableEmpty'
 import { canOpenSection, tierOf } from '@/auth/permissions'
 import { useAdminStore } from '@/auth/store'
 import { formatDateTime, formatMoney, formatNumber } from '@/lib/format'
@@ -24,6 +25,7 @@ import {
 export default function UserDetailPage() {
   const { id = '' } = useParams<{ id: string }>()
   const tier = tierOf(useAdminStore((state) => state.user))
+  const { token } = theme.useToken()
 
   const query = useQuery({
     queryKey: opsKeys.user(id),
@@ -47,11 +49,36 @@ export default function UserDetailPage() {
 
   return (
     <>
-      <PageHeader
-        title={account.name}
-        description={`${account.email ?? 'Không có email'} · tham gia ${formatDateTime(account.createdAt)}`}
-        extra={<BackToUsers />}
-      />
+      <PageHeader title="Hồ sơ tài khoản" extra={<BackToUsers />} />
+
+      <div className="pt-identity pt-rise">
+        <span className="pt-identity-avatar">{account.name.slice(0, 1)}</span>
+        <span style={{ minWidth: 0 }}>
+          <span className="pt-identity-name" style={{ display: 'block' }}>{account.name}</span>
+          <span className="pt-identity-sub">
+            {account.email ?? 'Không có email'} · tham gia {formatDateTime(account.createdAt)}
+          </span>
+          <Space size={6} style={{ marginTop: 6 }}>
+            <StatusTag status={account.status} />
+            {account.isActive ? null : <ToneTag tone="error">Đã khoá</ToneTag>}
+            <Tag>{labelOf(USER_ROLE_LABELS, account.role)}</Tag>
+          </Space>
+        </span>
+        <span className="pt-identity-facts">
+          <span className="pt-identity-fact">
+            <span>Đánh giá</span>
+            <strong>{account.rating.toFixed(1)}/5</strong>
+          </span>
+          <span className="pt-identity-fact">
+            <span>Giá mỗi giờ</span>
+            <strong>{formatMoney(account.pricePerHour)}</strong>
+          </span>
+          <span className="pt-identity-fact">
+            <span>Điểm xếp hạng</span>
+            <strong>{formatNumber(account.rankingPoints)}</strong>
+          </span>
+        </span>
+      </div>
 
       {!account.isActive ? (
         <Alert
@@ -69,24 +96,9 @@ export default function UserDetailPage() {
           size="small"
           items={[
             {
-              key: 'role',
-              label: 'Vai trò',
-              children: <Tag>{labelOf(USER_ROLE_LABELS, account.role)}</Tag>,
-            },
-            {
               key: 'tier',
               label: 'Quyền vận hành',
               children: account.role === 'ADMIN' ? adminTierLabel(account.adminRole) : '—',
-            },
-            {
-              key: 'presence',
-              label: 'Trạng thái',
-              children: (
-                <Space size={4}>
-                  <StatusTag status={account.status} />
-                  {account.isActive ? null : <Tag color="red">Đã khoá</Tag>}
-                </Space>
-              ),
             },
             {
               key: 'playerMode',
@@ -99,25 +111,10 @@ export default function UserDetailPage() {
               children: account.city ?? '—',
             },
             {
-              key: 'price',
-              label: 'Giá mỗi giờ',
-              children: formatMoney(account.pricePerHour),
-            },
-            {
-              key: 'rating',
-              label: 'Đánh giá trung bình',
-              children: `${account.rating.toFixed(1)}/5 (${formatNumber(account.ratingCount)})`,
-            },
-            {
-              key: 'ranking',
-              label: 'Điểm xếp hạng',
-              children: formatNumber(account.rankingPoints),
-            },
-            {
               key: 'id',
               label: 'Mã tài khoản',
               children: (
-                <Typography.Text copyable style={{ fontSize: 12 }}>
+                <Typography.Text copyable type="secondary">
                   {account.id}
                 </Typography.Text>
               ),
@@ -136,7 +133,8 @@ export default function UserDetailPage() {
           size="small"
           pagination={false}
           dataSource={behavior.history}
-          locale={{ emptyText: 'Chưa có biến động điểm nào' }}
+          scroll={{ x: 'max-content' }}
+          locale={{ emptyText: <TableEmpty description="Chưa có biến động điểm nào" /> }}
           columns={[
             {
               title: 'Sự kiện',
@@ -155,7 +153,7 @@ export default function UserDetailPage() {
               width: 110,
               align: 'right',
               render: (value: number, row) => (
-                <span style={{ color: row.operation === 'SUB' ? '#cf1322' : '#389e0d' }}>
+                <span style={{ color: row.operation === 'SUB' ? token.colorError : token.colorSuccess }}>
                   {row.operation === 'SUB' ? '−' : '+'}
                   {value}
                 </span>
@@ -222,7 +220,8 @@ export default function UserDetailPage() {
           size="small"
           pagination={false}
           dataSource={orders.recent}
-          locale={{ emptyText: 'Tài khoản này chưa có đơn nào' }}
+          scroll={{ x: 'max-content' }}
+          locale={{ emptyText: <TableEmpty description="Tài khoản này chưa có đơn nào" /> }}
           columns={[
             {
               title: 'Bên còn lại',
@@ -239,10 +238,10 @@ export default function UserDetailPage() {
               dataIndex: 'status',
               width: 160,
               render: (_, row) => (
-                <Space size={4} direction="vertical">
+                <Space size={4} orientation="vertical">
                   <StatusTag status={row.status} />
                   {row.closeReason ? (
-                    <small style={{ color: '#8c8c8c' }}>{labelOf(CLOSE_REASON_LABELS, row.closeReason)}</small>
+                    <Typography.Text type="secondary">{labelOf(CLOSE_REASON_LABELS, row.closeReason)}</Typography.Text>
                   ) : null}
                 </Space>
               ),
@@ -253,9 +252,9 @@ export default function UserDetailPage() {
               width: 140,
               align: 'right',
               render: (value: number, row) => (
-                <Space size={4} direction="vertical">
+                <Space size={4} orientation="vertical">
                   <span>{formatMoney(value)}</span>
-                  <small style={{ color: '#8c8c8c' }}>phí {formatBasisPoints(row.feeBps)}</small>
+                  <Typography.Text type="secondary">phí {formatBasisPoints(row.feeBps)}</Typography.Text>
                 </Space>
               ),
             },
@@ -313,14 +312,15 @@ export default function UserDetailPage() {
 }
 
 function BehaviourBar({ label, value }: { label: string; value: number }) {
+  const { token } = theme.useToken()
   return (
-    <Space size={6} direction="vertical">
+    <Space size={6} orientation="vertical">
       <Typography.Text type="secondary">{label}</Typography.Text>
       <Progress
         percent={value}
         showInfo
         status={value < 50 ? 'exception' : 'normal'}
-        strokeColor={value < 50 ? '#cf1322' : '#52c41a'}
+        strokeColor={value < 50 ? token.colorError : token.colorSuccess}
         style={{ width: 220 }}
       />
     </Space>

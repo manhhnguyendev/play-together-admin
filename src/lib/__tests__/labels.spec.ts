@@ -70,6 +70,7 @@ describe('plain-language labels', () => {
         expect(STATUS_META[status]?.label).toBeTypeOf('string')
       },
     )
+    expect(STATUS_META.CLOSED.label).toBe('Đã huỷ')
   })
 })
 

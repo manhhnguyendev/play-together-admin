@@ -1,6 +1,5 @@
 import {
   Button,
-  Card,
   Descriptions,
   Form,
   Input,
@@ -19,10 +18,13 @@ import { Link } from 'react-router-dom'
 import { adminService, type ResolveReportBody } from '@/api/admin'
 import { adminKeys } from '@/api/keys'
 import { REPORT_STATUSES, type ReportDto, type ReportStatus } from '@/api/types'
+import { FilterCard } from '@/components/FilterCard'
 import { PageHeader } from '@/components/PageHeader'
 import { PartyLink } from '@/components/PartyLink'
 import { QueryError } from '@/components/QueryError'
 import { StatusTag } from '@/components/StatusTag'
+import { TableCard } from '@/components/TableCard'
+import { TableEmpty } from '@/components/TableEmpty'
 import { useApiMutation } from '@/hooks/useApiMutation'
 import { usePagedQuery } from '@/hooks/usePagedQuery'
 import { formatDateTime, formatMoney, formatNumber } from '@/lib/format'
@@ -111,32 +113,30 @@ export default function ReportsPage() {
     <>
       <PageHeader title="Báo cáo vi phạm" description="Duyệt báo cáo và áp dụng hình phạt cho tài khoản bị báo cáo" />
 
-      <Card style={{ marginBottom: 16 }}>
-        <Space wrap size={12}>
-          <Select
-            placeholder="Trạng thái"
-            style={{ width: 170 }}
-            value={filters.status ?? 'PENDING'}
-            onChange={(value) => setFilter('status', value)}
-            options={statusOptions(REPORT_STATUSES)}
-          />
-          <Input.Search
-            allowClear
-            placeholder="Nội dung báo cáo"
-            style={{ width: 280 }}
-            value={keyword}
-            onChange={(event) => setKeyword(event.target.value)}
-            onSearch={(value) => setFilter('q', value.trim() || null)}
-          />
-          <Button type="text" onClick={clearFilters}>
-            Xoá bộ lọc
-          </Button>
-        </Space>
-      </Card>
+      <FilterCard>
+        <Select
+          placeholder="Trạng thái"
+          style={{ width: 170 }}
+          value={filters.status ?? 'PENDING'}
+          onChange={(value) => setFilter('status', value)}
+          options={statusOptions(REPORT_STATUSES)}
+        />
+        <Input.Search
+          allowClear
+          placeholder="Nội dung báo cáo"
+          style={{ width: 280 }}
+          value={keyword}
+          onChange={(event) => setKeyword(event.target.value)}
+          onSearch={(value) => setFilter('q', value.trim() || null)}
+        />
+        <Button type="text" onClick={clearFilters}>
+          Xoá bộ lọc
+        </Button>
+      </FilterCard>
 
       <QueryError error={query.error} />
 
-      <Card>
+      <TableCard>
         <Table<ReportDto>
           rowKey="id"
           loading={query.isLoading}
@@ -144,8 +144,9 @@ export default function ReportsPage() {
           columns={columns}
           scroll={{ x: 1100 }}
           pagination={pagination}
+          locale={{ emptyText: <TableEmpty description="Chưa có báo cáo nào khớp bộ lọc" /> }}
         />
-      </Card>
+      </TableCard>
 
       {target ? <ResolveModal form={form} target={target} onClose={() => setTarget(null)} onSubmit={mutation} /> : null}
     </>

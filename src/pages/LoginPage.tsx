@@ -1,14 +1,27 @@
-import { LockOutlined, MailOutlined } from '@ant-design/icons'
+import {
+  AccountBookOutlined,
+  AuditOutlined,
+  LockOutlined,
+  MailOutlined,
+  ProfileOutlined,
+} from '@ant-design/icons'
 import { Alert, App, Button, Card, Form, Input, Typography } from 'antd'
 import { useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { toApiError } from '@/api/client'
 import { useAdminStore } from '@/auth/store'
+import { BrandMark } from '@/components/BrandMark'
 
 interface LoginForm {
   email: string
   password: string
 }
+
+const POINTS = [
+  { icon: <ProfileOutlined />, text: 'Đơn thuê, đối soát và hoàn tiền trong một hàng chờ' },
+  { icon: <AccountBookOutlined />, text: 'Sổ tiền ký quỹ, chi trả và quyên góp theo thời gian thực' },
+  { icon: <AuditOutlined />, text: 'Mọi thao tác quản trị đều để lại nhật ký có lý do' },
+]
 
 export default function LoginPage() {
   const status = useAdminStore((state) => state.status)
@@ -32,47 +45,70 @@ export default function LoginPage() {
   }
 
   return (
-    <div
-      style={{
-        minHeight: '100vh',
-        display: 'grid',
-        placeItems: 'center',
-        background: 'linear-gradient(135deg, #e6f4ff 0%, #f6ffed 100%)',
-        padding: 24,
-      }}
-    >
-      <Card style={{ width: 400, boxShadow: '0 12px 40px rgba(0,0,0,0.08)' }}>
-        <div style={{ textAlign: 'center', marginBottom: 24 }}>
-          <Typography.Title level={3} style={{ marginBottom: 4 }}>
-            Play Together
-          </Typography.Title>
-          <Typography.Text type="secondary">Bảng điều khiển quản trị</Typography.Text>
+    <div className="pt-login">
+      <div className="pt-login-art">
+        <div className="pt-hero-art" aria-hidden="true" />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <BrandMark size={34} />
+          <span style={{ fontWeight: 700, fontSize: 16 }}>Play Together</span>
         </div>
+        <div>
+          <div className="pt-overline">Bảng điều hành · Vận hành nền tảng</div>
+          <h1 className="pt-login-title">Một chỗ nhìn hết đơn, tiền và kiểm duyệt</h1>
+          <p className="pt-login-lede">
+            Công cụ vận hành cho đội ngũ Play Together: theo dõi dòng tiền ký quỹ, xử lý hàng chờ
+            kiểm duyệt và tra lại mọi thay đổi đã thực hiện.
+          </p>
+        </div>
+        <div className="pt-login-points">
+          {POINTS.map((point) => (
+            <div key={point.text} className="pt-login-point">
+              <i>{point.icon}</i>
+              {point.text}
+            </div>
+          ))}
+        </div>
+      </div>
 
-        {authError ? (
-          <Alert type="warning" title={authError} showIcon style={{ marginBottom: 16 }} />
-        ) : null}
+      <div className="pt-login-side">
+        <Card className="pt-login-card pt-rise">
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, marginBottom: 24 }}>
+            <BrandMark size={44} />
+            <Typography.Title level={3} style={{ margin: 0 }}>
+              Đăng nhập quản trị
+            </Typography.Title>
+            <Typography.Text type="secondary">Dành cho tài khoản được gán quyền vận hành</Typography.Text>
+          </div>
 
-        <Form<LoginForm> layout="vertical" onFinish={onFinish} disabled={submitting}>
-          <Form.Item
-            name="email"
-            label="Email"
-            rules={[{ required: true, message: 'Nhập email quản trị' }]}
-          >
-            <Input prefix={<MailOutlined />} placeholder="Email quản trị của bạn" autoComplete="username" />
-          </Form.Item>
-          <Form.Item
-            name="password"
-            label="Mật khẩu"
-            rules={[{ required: true, message: 'Nhập mật khẩu' }]}
-          >
-            <Input.Password prefix={<LockOutlined />} placeholder="••••••••" autoComplete="current-password" />
-          </Form.Item>
-          <Button type="primary" htmlType="submit" block loading={submitting}>
-            Đăng nhập
-          </Button>
-        </Form>
-      </Card>
+          {authError ? (
+            <Alert type="warning" title={authError} showIcon style={{ marginBottom: 16 }} />
+          ) : null}
+
+          <Form<LoginForm> layout="vertical" onFinish={onFinish} disabled={submitting}>
+            <Form.Item
+              name="email"
+              label="Email"
+              rules={[{ required: true, message: 'Nhập email quản trị' }]}
+            >
+              <Input prefix={<MailOutlined />} placeholder="Email quản trị của bạn" autoComplete="username" />
+            </Form.Item>
+            <Form.Item
+              name="password"
+              label="Mật khẩu"
+              rules={[{ required: true, message: 'Nhập mật khẩu' }]}
+            >
+              <Input.Password prefix={<LockOutlined />} placeholder="••••••••" autoComplete="current-password" />
+            </Form.Item>
+            <Button type="primary" htmlType="submit" block loading={submitting}>
+              Đăng nhập
+            </Button>
+          </Form>
+
+          <Typography.Paragraph type="secondary" style={{ fontSize: 12, marginTop: 16, marginBottom: 0, textAlign: 'center' }}>
+            Mọi thao tác sau đăng nhập đều được ghi vào nhật ký vận hành.
+          </Typography.Paragraph>
+        </Card>
+      </div>
     </div>
   )
 }

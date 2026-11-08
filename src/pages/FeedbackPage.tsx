@@ -1,13 +1,16 @@
-import { Button, Card, Form, Input, Modal, Radio, Select, Space, Table, Tag } from 'antd'
+import { Button, Form, Input, Modal, Radio, Select, Table, Tag, Typography } from 'antd'
 import type { TableProps } from 'antd'
 import { useState } from 'react'
 import { adminService } from '@/api/admin'
 import { adminKeys } from '@/api/keys'
 import { FEEDBACK_STATUSES, type AdminFeedbackView, type FeedbackStatus } from '@/api/types'
+import { FilterCard } from '@/components/FilterCard'
 import { PageHeader } from '@/components/PageHeader'
 import { PartyLink } from '@/components/PartyLink'
 import { QueryError } from '@/components/QueryError'
 import { StatusTag } from '@/components/StatusTag'
+import { TableCard } from '@/components/TableCard'
+import { TableEmpty } from '@/components/TableEmpty'
 import { useApiMutation } from '@/hooks/useApiMutation'
 import { usePagedQuery } from '@/hooks/usePagedQuery'
 import { formatDateTime, formatNumber } from '@/lib/format'
@@ -52,7 +55,7 @@ export default function FeedbackPage() {
   const mutation = useApiMutation({
     mutationFn: (input: { id: string; body: ResolveForm }) =>
       adminService.resolveFeedback(input.id, input.body),
-    successMessage: 'Đã xử lý feedback',
+    successMessage: 'Đã xử lý phản hồi',
     invalidate: [adminKeys.feedback, adminKeys.stats],
     onSuccess: () => setTarget(null),
   })
@@ -67,7 +70,7 @@ export default function FeedbackPage() {
           <div>
             <PartyLink id={row.author?.id} name={row.author?.name} />
           </div>
-          <small style={{ color: '#8c8c8c' }}>{row.author?.email ?? ''}</small>
+          <Typography.Text type="secondary">{row.author?.email ?? ''}</Typography.Text>
         </span>
       ),
     },
@@ -77,7 +80,7 @@ export default function FeedbackPage() {
       render: (_, row) => (
         <span>
           <div style={{ fontWeight: 600 }}>{row.title}</div>
-          <small style={{ color: '#595959' }}>{row.message}</small>
+          <Typography.Text type="secondary">{row.message}</Typography.Text>
         </span>
       ),
     },
@@ -116,34 +119,32 @@ export default function FeedbackPage() {
 
   return (
     <>
-      <PageHeader title="Feedback" description="Ghi nhận lỗi, đề xuất tính năng và khiếu nại từ người dùng" />
+      <PageHeader title="Phản hồi" description="Ghi nhận lỗi, đề xuất tính năng và khiếu nại từ người dùng" />
 
-      <Card style={{ marginBottom: 16 }}>
-        <Space wrap size={12}>
-          <Select
-            placeholder="Trạng thái"
-            style={{ width: 170 }}
-            value={filters.status ?? 'PENDING'}
-            onChange={(value) => setFilter('status', value)}
-            options={statusOptions(FEEDBACK_STATUSES)}
-          />
-          <Input.Search
-            allowClear
-            placeholder="Tiêu đề hoặc nội dung"
-            style={{ width: 280 }}
-            value={keyword}
-            onChange={(event) => setKeyword(event.target.value)}
-            onSearch={(value) => setFilter('q', value.trim() || null)}
-          />
-          <Button type="text" onClick={clearFilters}>
-            Xoá bộ lọc
-          </Button>
-        </Space>
-      </Card>
+      <FilterCard>
+        <Select
+          placeholder="Trạng thái"
+          style={{ width: 170 }}
+          value={filters.status ?? 'PENDING'}
+          onChange={(value) => setFilter('status', value)}
+          options={statusOptions(FEEDBACK_STATUSES)}
+        />
+        <Input.Search
+          allowClear
+          placeholder="Tiêu đề hoặc nội dung"
+          style={{ width: 280 }}
+          value={keyword}
+          onChange={(event) => setKeyword(event.target.value)}
+          onSearch={(value) => setFilter('q', value.trim() || null)}
+        />
+        <Button type="text" onClick={clearFilters}>
+          Xoá bộ lọc
+        </Button>
+      </FilterCard>
 
       <QueryError error={query.error} />
 
-      <Card>
+      <TableCard>
         <Table<AdminFeedbackView>
           rowKey="id"
           loading={query.isLoading}
@@ -151,11 +152,12 @@ export default function FeedbackPage() {
           columns={columns}
           scroll={{ x: 1100 }}
           pagination={pagination}
+          locale={{ emptyText: <TableEmpty description="Chưa có phản hồi nào khớp bộ lọc" /> }}
         />
-      </Card>
+      </TableCard>
 
       <Modal
-        title={`Xử lý feedback · ${target?.title ?? ''}`}
+        title={`Xử lý phản hồi · ${target?.title ?? ''}`}
         open={target !== null}
         onCancel={() => setTarget(null)}
         confirmLoading={mutation.isPending}

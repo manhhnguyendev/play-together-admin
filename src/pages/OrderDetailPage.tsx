@@ -1,4 +1,4 @@
-import { ArrowLeftOutlined } from '@ant-design/icons'
+import { ArrowLeftOutlined, ProfileOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { Alert, Button, Card, Descriptions, Space, Table, Tag, Timeline, Typography } from 'antd'
 import type { TableProps } from 'antd'
@@ -10,6 +10,7 @@ import { PageHeader } from '@/components/PageHeader'
 import { PartyLink } from '@/components/PartyLink'
 import { QueryError } from '@/components/QueryError'
 import { StatusTag } from '@/components/StatusTag'
+import { TableEmpty } from '@/components/TableEmpty'
 import { formatDateTime, formatMoney, formatNumber } from '@/lib/format'
 import {
   ACCOUNT_TYPE_LABELS,
@@ -48,30 +49,52 @@ export default function OrderDetailPage() {
 
   return (
     <>
-      <PageHeader
-        title={`${order.hirer.name} thuê ${order.player.name}`}
-        description={`${formatNumber(order.hours)} giờ · tạo lúc ${formatDateTime(order.createdAt)}`}
-        extra={<BackToList />}
-      />
+      <PageHeader title="Chi tiết đơn thuê" extra={<BackToList />} />
+
+      <div className="pt-identity pt-rise">
+        <span className="pt-identity-avatar">
+          <ProfileOutlined />
+        </span>
+        <span style={{ minWidth: 0 }}>
+          <span className="pt-identity-name" style={{ display: 'block' }}>
+            {order.hirer.name} → {order.player.name}
+          </span>
+          <span className="pt-identity-sub">
+            {order.games.map((game) => game.name).join(', ') || 'Chưa gắn game'} · tạo lúc {formatDateTime(order.createdAt)}
+          </span>
+          <Space size={6} style={{ marginTop: 6 }}>
+            <StatusTag status={order.status} />
+            {order.closeReason ? <Tag>{labelOf(CLOSE_REASON_LABELS, order.closeReason)}</Tag> : null}
+          </Space>
+        </span>
+        <span className="pt-identity-facts">
+          <span className="pt-identity-fact">
+            <span>Giờ thuê</span>
+            <strong>{formatNumber(order.hours)} giờ</strong>
+          </span>
+          <span className="pt-identity-fact">
+            <span>Khách trả</span>
+            <strong>{formatMoney(order.totalPrice)}</strong>
+          </span>
+          <span className="pt-identity-fact">
+            <span>Phí nền tảng</span>
+            <strong>{formatBasisPoints(order.feeBps)}</strong>
+          </span>
+        </span>
+      </div>
 
       {detail.disputeClosesAt ? (
         <Alert
           type="warning"
           showIcon
           style={{ marginBottom: 16 }}
-          message="Đang trong cửa sổ khiếu nại"
+          title="Đang trong cửa sổ khiếu nại"
           description={`Tiền vẫn được giữ cho tới ${formatDateTime(detail.disputeClosesAt)} (${detail.disputeWindowHours} giờ sau khi phiên kết thúc).`}
         />
       ) : null}
 
       <Card style={{ marginBottom: 16 }}>
         <Descriptions column={2} size="small" items={[
-          { key: 'status', label: 'Trạng thái', children: <StatusTag status={order.status} /> },
-          {
-            key: 'close',
-            label: 'Vì sao kết thúc',
-            children: order.closeReason ? labelOf(CLOSE_REASON_LABELS, order.closeReason) : '—',
-          },
           {
             key: 'hirer',
             label: 'Người thuê',
@@ -82,23 +105,9 @@ export default function OrderDetailPage() {
             label: 'Người chơi',
             children: <PartyLink id={order.player.id} name={order.player.name} />,
           },
-          {
-            key: 'games',
-            label: 'Game',
-            children: (
-              <Space size={4} wrap>
-                {order.games.map((game) => (
-                  <Tag key={game.id}>{game.name}</Tag>
-                ))}
-              </Space>
-            ),
-          },
           { key: 'starts', label: 'Bắt đầu', children: formatDateTime(order.startsAt) },
           { key: 'ends', label: 'Kết thúc theo lịch', children: formatDateTime(order.scheduledEndAt) },
           { key: 'endedAt', label: 'Kết thúc thực tế', children: formatDateTime(order.endedAt) },
-          { key: 'rate', label: 'Giá mỗi giờ', children: formatMoney(order.hourlyRate) },
-          { key: 'total', label: 'Khách trả', children: formatMoney(order.totalPrice) },
-          { key: 'fee', label: 'Phí nền tảng', children: formatBasisPoints(order.feeBps) },
           {
             key: 'payout',
             label: 'Thợ nhận',
@@ -113,7 +122,7 @@ export default function OrderDetailPage() {
             key: 'id',
             label: 'Mã đơn',
             children: (
-              <Typography.Text copyable style={{ fontSize: 12 }}>
+              <Typography.Text copyable type="secondary">
                 {order.id}
               </Typography.Text>
             ),
@@ -137,8 +146,8 @@ export default function OrderDetailPage() {
       <Card title="Diễn biến đơn" style={{ marginBottom: 16 }}>
         <Timeline
           items={detail.history.map((item) => ({
-            children: (
-              <Space size={4} direction="vertical">
+            content: (
+              <Space size={4} orientation="vertical">
                 <span>
                   <StatusTag status={item.toStatus} />
                   {item.fromStatus ? (
@@ -147,11 +156,11 @@ export default function OrderDetailPage() {
                     </Typography.Text>
                   ) : null}
                 </span>
-                <small style={{ color: '#8c8c8c' }}>
+                <Typography.Text type="secondary">
                   {formatDateTime(item.createdAt)}
                   {item.actor ? ` · ${item.actor.name}` : ' · hệ thống'}
-                </small>
-                {item.reason ? <small>{item.reason}</small> : null}
+                </Typography.Text>
+                {item.reason ? <Typography.Text type="secondary">{item.reason}</Typography.Text> : null}
               </Space>
             ),
           }))}
@@ -174,7 +183,7 @@ export default function OrderDetailPage() {
             ]}
           />
         ) : (
-          <Alert type="info" showIcon message="Đơn này chưa tạo lô giữ tiền" />
+          <Alert type="info" showIcon title="Đơn này chưa tạo lô giữ tiền" />
         )}
 
         <Table<AdminOrderLedgerDto>
@@ -182,6 +191,8 @@ export default function OrderDetailPage() {
           size="small"
           pagination={false}
           dataSource={detail.ledger}
+          scroll={{ x: 'max-content' }}
+          locale={{ emptyText: <TableEmpty description="Chưa có bút toán nào cho đơn này" /> }}
           columns={[
             {
               title: 'Loại bút toán',
@@ -213,6 +224,8 @@ export default function OrderDetailPage() {
             style={{ marginTop: 16 }}
             pagination={false}
             dataSource={detail.pendingCredits}
+            scroll={{ x: 'max-content' }}
+            locale={{ emptyText: <TableEmpty description="Chưa có khoản tiền chờ nhả nào" /> }}
             columns={[
               {
                 title: 'Tiền chờ nhả',
@@ -241,7 +254,8 @@ export default function OrderDetailPage() {
           size="small"
           pagination={false}
           dataSource={detail.ratings}
-          locale={{ emptyText: 'Chưa có đánh giá nào' }}
+          scroll={{ x: 'max-content' }}
+          locale={{ emptyText: <TableEmpty description="Chưa có đánh giá nào" /> }}
           columns={[
             {
               title: 'Người đánh giá',
@@ -277,7 +291,8 @@ export default function OrderDetailPage() {
           size="small"
           pagination={false}
           dataSource={detail.reports}
-          locale={{ emptyText: 'Không có báo cáo nào cho đơn này' }}
+          scroll={{ x: 'max-content' }}
+          locale={{ emptyText: <TableEmpty description="Không có báo cáo nào cho đơn này" /> }}
           columns={[
             {
               title: 'Người báo cáo',

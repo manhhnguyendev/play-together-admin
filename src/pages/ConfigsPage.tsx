@@ -2,7 +2,6 @@ import { EditOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import {
   Button,
-  Card,
   Form,
   Input,
   InputNumber,
@@ -18,8 +17,12 @@ import { adminService } from '@/api/admin'
 import { adminKeys, publicConfigKey } from '@/api/keys'
 import type { ResolvedConfig } from '@/api/types'
 import { ConfirmReasonModal } from '@/components/ConfirmReasonModal'
+import { FilterCard } from '@/components/FilterCard'
 import { PageHeader } from '@/components/PageHeader'
 import { QueryError } from '@/components/QueryError'
+import { ToneTag } from '@/components/StatusTag'
+import { TableCard } from '@/components/TableCard'
+import { TableEmpty } from '@/components/TableEmpty'
 import { useApiMutation } from '@/hooks/useApiMutation'
 import { trimOrUndefined } from '@/lib/forms'
 import { formatDateTime, formatNumber } from '@/lib/format'
@@ -102,7 +105,7 @@ export default function ConfigsPage() {
       render: (_, row) => (
         <span>
           <div>{row.title}</div>
-          <small style={{ color: '#8c8c8c' }}>{row.description ?? '—'}</small>
+          <Typography.Text type="secondary">{row.description ?? '—'}</Typography.Text>
         </span>
       ),
     },
@@ -117,7 +120,7 @@ export default function ConfigsPage() {
       title: 'Nguồn',
       dataIndex: 'id',
       width: 130,
-      render: (value: string | null) => (value ? <Tag color="blue">Bản ghi</Tag> : <Tag>Mặc định</Tag>),
+      render: (value: string | null) => (value ? <ToneTag tone="info">Bản ghi</ToneTag> : <Tag>Mặc định</Tag>),
     },
     {
       title: 'Cập nhật',
@@ -174,16 +177,16 @@ export default function ConfigsPage() {
 
       <QueryError error={query.error} />
 
-      <Card>
-        <Space style={{ marginBottom: 16 }}>
-          <Button icon={<ReloadOutlined />} onClick={() => void query.refetch()} loading={query.isFetching}>
-            Làm mới
-          </Button>
-          <Typography.Text type="secondary">
-            Cấu hình lõi được tạo sẵn bởi seed; có thể chỉnh sửa giá trị nhưng không xoá được.
-          </Typography.Text>
-        </Space>
+      <FilterCard>
+        <Button icon={<ReloadOutlined />} onClick={() => void query.refetch()} loading={query.isFetching}>
+          Làm mới
+        </Button>
+        <Typography.Text type="secondary">
+          Cấu hình lõi được tạo sẵn bởi seed; có thể chỉnh sửa giá trị nhưng không xoá được.
+        </Typography.Text>
+      </FilterCard>
 
+      <TableCard>
         <Table<ResolvedConfig>
           rowKey="key"
           loading={query.isLoading}
@@ -191,8 +194,9 @@ export default function ConfigsPage() {
           columns={columns}
           pagination={false}
           scroll={{ x: 960 }}
+          locale={{ emptyText: <TableEmpty description="Chưa có cấu hình nào" /> }}
         />
-      </Card>
+      </TableCard>
 
       <Modal
         title={`Cập nhật ${editing?.key ?? ''}`}

@@ -1,14 +1,17 @@
-import { Button, Card, Form, Input, Modal, Radio, Rate, Select, Space, Table, Typography } from 'antd'
+import { Button, Form, Input, Modal, Radio, Rate, Select, Table, Typography } from 'antd'
 import type { TableProps } from 'antd'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { adminService } from '@/api/admin'
 import { adminKeys } from '@/api/keys'
 import { FLAGGED_RATING_STATUSES, type FlaggedRatingStatus, type RatingDto } from '@/api/types'
+import { FilterCard } from '@/components/FilterCard'
 import { PageHeader } from '@/components/PageHeader'
 import { PartyLink } from '@/components/PartyLink'
 import { QueryError } from '@/components/QueryError'
 import { StatusTag } from '@/components/StatusTag'
+import { TableCard } from '@/components/TableCard'
+import { TableEmpty } from '@/components/TableEmpty'
 import { useApiMutation } from '@/hooks/useApiMutation'
 import { usePagedQuery } from '@/hooks/usePagedQuery'
 import { formatDateTime, formatNumber } from '@/lib/format'
@@ -70,7 +73,7 @@ export default function FlaggedRatingsPage() {
       title: 'Số sao',
       dataIndex: 'rate',
       width: 150,
-      render: (value: number) => <Rate disabled value={value} style={{ fontSize: 14 }} />,
+      render: (value: number) => <Rate disabled value={value} size="small" />,
     },
     {
       title: 'Nội dung',
@@ -113,21 +116,19 @@ export default function FlaggedRatingsPage() {
         description="Giữ nguyên vi phạm (ẩn đánh giá) hoặc bỏ cờ cho đánh giá hợp lệ"
       />
 
-      <Card style={{ marginBottom: 16 }}>
-        <Space wrap>
-          <Select
-            placeholder="Trạng thái"
-            style={{ width: 170 }}
-            value={filters.status ?? 'FLAGGED'}
-            onChange={(value) => setFilter('status', value)}
-            options={STATUS_OPTIONS}
-          />
-        </Space>
-      </Card>
+      <FilterCard>
+        <Select
+          placeholder="Trạng thái"
+          style={{ width: 170 }}
+          value={filters.status ?? 'FLAGGED'}
+          onChange={(value) => setFilter('status', value)}
+          options={STATUS_OPTIONS}
+        />
+      </FilterCard>
 
       <QueryError error={query.error} />
 
-      <Card>
+      <TableCard>
         <Table<RatingDto>
           rowKey="id"
           loading={query.isLoading}
@@ -135,8 +136,9 @@ export default function FlaggedRatingsPage() {
           columns={columns}
           scroll={{ x: 1200 }}
           pagination={pagination}
+          locale={{ emptyText: <TableEmpty description="Chưa có đánh giá bị gắn cờ nào" /> }}
         />
-      </Card>
+      </TableCard>
 
       <Modal
         title="Xử lý đánh giá bị gắn cờ"

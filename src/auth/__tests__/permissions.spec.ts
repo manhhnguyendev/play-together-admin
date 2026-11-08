@@ -9,6 +9,7 @@ import {
   visibleSections,
 } from '@/auth/permissions'
 import type { UserSummary } from '@/api/types'
+import { NAV_GROUPS, SECTION_META } from '@/lib/sections'
 
 const user = (adminRole: UserSummary['adminRole']): UserSummary =>
   ({ adminRole }) as UserSummary
@@ -106,5 +107,41 @@ describe('tierOf', () => {
     expect(tierOf(user('FINANCE'))).toBe('FINANCE')
     expect(tierOf(user(null))).toBeNull()
     expect(tierOf(undefined)).toBeNull()
+  })
+})
+
+describe('chrome labels', () => {
+  const paths = [
+    '/',
+    '/orders',
+    '/orders/4f2c1',
+    '/users',
+    '/users/4f2c1',
+    '/withdrawals',
+    '/money',
+    '/charities',
+    '/reports',
+    '/ratings',
+    '/feedback',
+    '/broadcast',
+    '/catalog',
+    '/configs',
+    '/maintenance',
+    '/audit',
+  ]
+
+  it('names every section the router can land on, so the breadcrumb never falls back', () => {
+    for (const path of paths) {
+      const meta = SECTION_META[sectionOf(path)]
+      expect(meta, path).toBeDefined()
+      expect(meta?.group.length, path).toBeGreaterThan(0)
+      expect(meta?.label.length, path).toBeGreaterThan(0)
+    }
+  })
+
+  it('lists in the sider exactly the sections that have a menu key', () => {
+    const menuKeys = NAV_GROUPS.flatMap((group) => group.keys)
+    expect(menuKeys.sort()).toEqual(paths.filter((p) => !p.includes('/4f2c1')).sort())
+    expect(SECTION_META['/users/:id'].label).toBe('Hồ sơ tài khoản')
   })
 })

@@ -1,5 +1,5 @@
 import { ReloadOutlined } from '@ant-design/icons'
-import { Button, Card, Input, InputNumber, Select, Space, Statistic, Table, Tabs, Typography } from 'antd'
+import { Button, Card, Input, InputNumber, Select, Space, Statistic, Table, Tabs, Typography, theme } from 'antd'
 import type { TableProps } from 'antd'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -23,10 +23,13 @@ import {
   type ListWalletsParams,
 } from '@/api/types'
 import { DateRangeFilter } from '@/components/DateRangeFilter'
+import { FilterCard } from '@/components/FilterCard'
 import { PageHeader } from '@/components/PageHeader'
 import { PartyLink } from '@/components/PartyLink'
 import { QueryError } from '@/components/QueryError'
 import { StatusTag } from '@/components/StatusTag'
+import { TableCard } from '@/components/TableCard'
+import { TableEmpty } from '@/components/TableEmpty'
 import { usePagedQuery } from '@/hooks/usePagedQuery'
 import { formatDateTime, formatMoney, formatNumber } from '@/lib/format'
 import {
@@ -82,24 +85,23 @@ export default function MoneyPage() {
         title="Sổ tiền"
         description="Bút toán hai chiều, số dư ví, lịch sử nạp tiền và tiền đang giữ hộ cho đơn"
       />
-      <Card>
-        <Tabs
-          activeKey={activeKey}
-          onChange={(key) => changeTab(key as TabKey)}
-          destroyOnHidden
-          items={[
-            { key: 'ledger', label: 'Bút toán', children: <LedgerTab /> },
-            { key: 'wallets', label: 'Số dư ví', children: <WalletsTab /> },
-            { key: 'deposits', label: 'Nạp tiền', children: <DepositsTab /> },
-            { key: 'escrows', label: 'Giữ hộ', children: <EscrowTab /> },
-          ]}
-        />
-      </Card>
+      <Tabs
+        activeKey={activeKey}
+        onChange={(key) => changeTab(key as TabKey)}
+        destroyOnHidden
+        items={[
+          { key: 'ledger', label: 'Bút toán', children: <LedgerTab /> },
+          { key: 'wallets', label: 'Số dư ví', children: <WalletsTab /> },
+          { key: 'deposits', label: 'Nạp tiền', children: <DepositsTab /> },
+          { key: 'escrows', label: 'Giữ hộ', children: <EscrowTab /> },
+        ]}
+      />
     </>
   )
 }
 
 function LedgerTab() {
+  const { token } = theme.useToken()
   const { query, pagination, filters, setFilter, setFilters, clearFilters, selectedRowKeys, selectedRows, clearSelection, selection } =
     usePagedQuery<AdminLedgerView, (typeof ALL_FILTERS)[number], AdminLedgerPage>({
       key: opsKeys.ledger,
@@ -153,7 +155,7 @@ function LedgerTab() {
       width: 150,
       align: 'right',
       render: (value: number, row) => (
-        <span style={{ color: row.direction === 'DEBIT' ? '#cf1322' : '#389e0d' }}>
+        <span style={{ color: row.direction === 'DEBIT' ? token.colorError : token.colorSuccess }}>
           {row.direction === 'DEBIT' ? '−' : '+'}
           {formatMoney(value)}
         </span>
@@ -172,7 +174,7 @@ function LedgerTab() {
 
   return (
     <>
-      <Space wrap size={12} style={{ marginBottom: 16 }}>
+      <FilterCard>
         <Select
           allowClear
           placeholder="Loại bút toán"
@@ -220,7 +222,7 @@ function LedgerTab() {
         <Button type="text" onClick={clearFilters}>
           Xoá bộ lọc
         </Button>
-      </Space>
+      </FilterCard>
 
       <QueryError error={query.error} />
 
@@ -242,15 +244,18 @@ function LedgerTab() {
         />
       ) : null}
 
-      <Table<AdminLedgerView>
-        rowKey="id"
-        loading={query.isLoading}
-        dataSource={query.data?.items ?? []}
-        columns={columns}
-        scroll={{ x: 1300 }}
-        pagination={pagination}
-        rowSelection={selection}
-      />
+      <TableCard>
+        <Table<AdminLedgerView>
+          rowKey="id"
+          loading={query.isLoading}
+          dataSource={query.data?.items ?? []}
+          columns={columns}
+          scroll={{ x: 1300 }}
+          pagination={pagination}
+          rowSelection={selection}
+          locale={{ emptyText: <TableEmpty description="Chưa có bút toán nào khớp bộ lọc" /> }}
+        />
+      </TableCard>
     </>
   )
 }
@@ -315,7 +320,7 @@ function WalletsTab() {
           <div>
             <PartyLink id={row.userId} name={row.name} />
           </div>
-          <small style={{ color: '#8c8c8c' }}>{row.email}</small>
+          <Typography.Text type="secondary">{row.email}</Typography.Text>
         </span>
       ),
     },
@@ -335,7 +340,7 @@ function WalletsTab() {
         <span>
           {formatMoney(value)}
           {row.pendingCount > 0 ? (
-            <small style={{ color: '#8c8c8c' }}> ({row.pendingCount} khoản)</small>
+            <Typography.Text type="secondary"> ({row.pendingCount} khoản)</Typography.Text>
           ) : null}
         </span>
       ),
@@ -350,7 +355,7 @@ function WalletsTab() {
 
   return (
     <>
-      <Space wrap size={12} style={{ marginBottom: 16 }}>
+      <FilterCard>
         <Input.Search
           allowClear
           placeholder="Tên hoặc email"
@@ -373,18 +378,21 @@ function WalletsTab() {
         <Button type="text" onClick={clearFilters}>
           Xoá bộ lọc
         </Button>
-      </Space>
+      </FilterCard>
 
       <QueryError error={query.error} />
 
-      <Table<AdminWalletView>
-        rowKey="walletId"
-        loading={query.isLoading}
-        dataSource={query.data?.items ?? []}
-        columns={columns}
-        scroll={{ x: 800 }}
-        pagination={pagination}
-      />
+      <TableCard>
+        <Table<AdminWalletView>
+          rowKey="walletId"
+          loading={query.isLoading}
+          dataSource={query.data?.items ?? []}
+          columns={columns}
+          scroll={{ x: 800 }}
+          pagination={pagination}
+          locale={{ emptyText: <TableEmpty description="Chưa có ví nào khớp bộ lọc" /> }}
+        />
+      </TableCard>
     </>
   )
 }
@@ -448,7 +456,7 @@ function DepositsTab() {
 
   return (
     <>
-      <Space wrap size={12} style={{ marginBottom: 16 }}>
+      <FilterCard>
         <Input.Search
           allowClear
           placeholder="Tên hoặc email"
@@ -488,18 +496,21 @@ function DepositsTab() {
         <Button type="text" onClick={clearFilters}>
           Xoá bộ lọc
         </Button>
-      </Space>
+      </FilterCard>
 
       <QueryError error={query.error} />
 
-      <Table<AdminDepositView>
-        rowKey="id"
-        loading={query.isLoading}
-        dataSource={query.data?.items ?? []}
-        columns={columns}
-        scroll={{ x: 1100 }}
-        pagination={pagination}
-      />
+      <TableCard>
+        <Table<AdminDepositView>
+          rowKey="id"
+          loading={query.isLoading}
+          dataSource={query.data?.items ?? []}
+          columns={columns}
+          scroll={{ x: 1100 }}
+          pagination={pagination}
+          locale={{ emptyText: <TableEmpty description="Chưa có lần nạp nào khớp bộ lọc" /> }}
+        />
+      </TableCard>
     </>
   )
 }
@@ -572,7 +583,7 @@ function EscrowTab() {
 
   return (
     <>
-      <Space wrap size={12} style={{ marginBottom: 16 }}>
+      <FilterCard>
         <Select
           allowClear
           placeholder="Trạng thái"
@@ -587,7 +598,7 @@ function EscrowTab() {
         <Button type="text" onClick={clearFilters}>
           Xoá bộ lọc
         </Button>
-      </Space>
+      </FilterCard>
 
       <QueryError error={query.error} />
 
@@ -599,14 +610,17 @@ function EscrowTab() {
         />
       </Space>
 
-      <Table<AdminEscrowView>
-        rowKey="id"
-        loading={query.isLoading}
-        dataSource={query.data?.items ?? []}
-        columns={columns}
-        scroll={{ x: 1300 }}
-        pagination={pagination}
-      />
+      <TableCard>
+        <Table<AdminEscrowView>
+          rowKey="id"
+          loading={query.isLoading}
+          dataSource={query.data?.items ?? []}
+          columns={columns}
+          scroll={{ x: 1300 }}
+          pagination={pagination}
+          locale={{ emptyText: <TableEmpty description="Chưa có lô giữ tiền nào khớp bộ lọc" /> }}
+        />
+      </TableCard>
     </>
   )
 }

@@ -2,7 +2,6 @@ import { DeleteOutlined, EditOutlined, PlusOutlined, ReloadOutlined } from '@ant
 import { useQuery } from '@tanstack/react-query'
 import {
   Button,
-  Card,
   Drawer,
   Form,
   Input,
@@ -13,7 +12,6 @@ import {
   Space,
   Table,
   Tabs,
-  Tag,
   Typography,
 } from 'antd'
 import type { TableProps } from 'antd'
@@ -21,8 +19,12 @@ import { useState } from 'react'
 import { catalogService } from '@/api/admin'
 import { catalogKeys } from '@/api/keys'
 import type { GameRank, GameTypeView, GameView } from '@/api/types'
+import { FilterCard } from '@/components/FilterCard'
 import { PageHeader } from '@/components/PageHeader'
 import { QueryError } from '@/components/QueryError'
+import { ToneTag } from '@/components/StatusTag'
+import { TableCard } from '@/components/TableCard'
+import { TableEmpty } from '@/components/TableEmpty'
 import { useApiMutation } from '@/hooks/useApiMutation'
 import { usePagedQuery } from '@/hooks/usePagedQuery'
 import { trimOrUndefined } from '@/lib/forms'
@@ -45,14 +47,12 @@ export default function CatalogPage() {
   return (
     <>
       <PageHeader title="Danh mục game" description="Quản lý game, thể loại và thứ hạng dùng trong hồ sơ người chơi" />
-      <Card>
-        <Tabs
-          items={[
-            { key: 'games', label: 'Game', children: <GamesTab /> },
-            { key: 'types', label: 'Thể loại', children: <GameTypesTab /> },
-          ]}
-        />
-      </Card>
+      <Tabs
+        items={[
+          { key: 'games', label: 'Game', children: <GamesTab /> },
+          { key: 'types', label: 'Thể loại', children: <GameTypesTab /> },
+        ]}
+      />
     </>
   )
 }
@@ -126,7 +126,7 @@ function GamesTab() {
       render: (_, row) => (
         <span>
           <div>{row.name}</div>
-          <small style={{ color: '#8c8c8c' }}>{row.displayName ?? '—'}</small>
+          <Typography.Text type="secondary">{row.displayName ?? '—'}</Typography.Text>
         </span>
       ),
     },
@@ -143,9 +143,9 @@ function GamesTab() {
         value.length === 0
           ? '—'
           : value.map((item) => (
-              <Tag key={item.id} color="blue">
+              <ToneTag key={item.id} tone="info">
                 {item.shortName ?? item.name}
-              </Tag>
+              </ToneTag>
             )),
     },
     {
@@ -183,7 +183,7 @@ function GamesTab() {
 
   return (
     <>
-      <Space style={{ marginBottom: 16 }} wrap>
+      <FilterCard>
         <Input.Search
           allowClear
           placeholder="Tên game hoặc tên khác"
@@ -211,18 +211,21 @@ function GamesTab() {
         <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
           Thêm game
         </Button>
-      </Space>
+      </FilterCard>
 
       <QueryError error={query.error} />
 
-      <Table<GameView>
-        rowKey="id"
-        loading={query.isLoading}
-        dataSource={query.data?.items ?? []}
-        columns={columns}
-        scroll={{ x: 1000 }}
-        pagination={pagination}
-      />
+      <TableCard>
+        <Table<GameView>
+          rowKey="id"
+          loading={query.isLoading}
+          dataSource={query.data?.items ?? []}
+          columns={columns}
+          scroll={{ x: 1000 }}
+          pagination={pagination}
+          locale={{ emptyText: <TableEmpty description="Chưa có game nào khớp bộ lọc" /> }}
+        />
+      </TableCard>
 
       <Modal
         title={editing ? `Cập nhật ${editing.name}` : 'Thêm game'}
@@ -272,7 +275,7 @@ function GamesTab() {
         title={`Thứ hạng · ${rankTarget?.name ?? ''}`}
         open={rankTarget !== null}
         onClose={() => setRankTarget(null)}
-        width={480}
+        size={480}
         destroyOnHidden
       >
         {rankTarget ? <RanksPanel gameId={rankTarget.id} /> : null}
@@ -365,6 +368,7 @@ function RanksPanel({ gameId }: { gameId: string }) {
         loading={query.isLoading}
         dataSource={ranks}
         pagination={false}
+        locale={{ emptyText: <TableEmpty description="Chưa có thứ hạng nào cho game này" /> }}
         columns={[
           { title: 'STT', dataIndex: 'no', width: 70 },
           { title: 'Tên', dataIndex: 'name' },
@@ -484,7 +488,7 @@ function GameTypesTab() {
 
   return (
     <>
-      <Space style={{ marginBottom: 16 }} wrap>
+      <FilterCard>
         <Input.Search
           allowClear
           placeholder="Tên thể loại"
@@ -508,17 +512,20 @@ function GameTypesTab() {
         >
           Thêm thể loại
         </Button>
-      </Space>
+      </FilterCard>
 
       <QueryError error={query.error} />
 
-      <Table<GameTypeView>
-        rowKey="id"
-        loading={query.isLoading}
-        dataSource={query.data?.items ?? []}
-        columns={columns}
-        pagination={pagination}
-      />
+      <TableCard>
+        <Table<GameTypeView>
+          rowKey="id"
+          loading={query.isLoading}
+          dataSource={query.data?.items ?? []}
+          columns={columns}
+          pagination={pagination}
+          locale={{ emptyText: <TableEmpty description="Chưa có thể loại nào" /> }}
+        />
+      </TableCard>
 
       <Modal
         title={editing ? `Cập nhật ${editing.name}` : 'Thêm thể loại'}

@@ -1,8 +1,8 @@
-import { PlusOutlined, ReloadOutlined } from '@ant-design/icons'
+import { PlusOutlined, ReloadOutlined, UploadOutlined } from '@ant-design/icons'
 import {
+  App,
   Avatar,
   Button,
-  Card,
   Form,
   Input,
   Modal,
@@ -10,18 +10,24 @@ import {
   Space,
   Switch,
   Table,
-  Tag,
   Typography,
 } from 'antd'
 import type { TableProps } from 'antd'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { adminService } from '@/api/admin'
 import { adminKeys } from '@/api/keys'
+import { toApiError } from '@/api/client'
+import { uploadImage } from '@/api/uploads'
 import type { CharityView } from '@/api/types'
+import { FilterCard } from '@/components/FilterCard'
 import { PageHeader } from '@/components/PageHeader'
 import { QueryError } from '@/components/QueryError'
+import { ToneTag } from '@/components/StatusTag'
+import { TableCard } from '@/components/TableCard'
+import { TableEmpty } from '@/components/TableEmpty'
 import { useApiMutation } from '@/hooks/useApiMutation'
 import { usePagedQuery } from '@/hooks/usePagedQuery'
+import { isStorableImageUrl, resolveAssetUrl } from '@/lib/assets'
 import { trimOrUndefined } from '@/lib/forms'
 import { formatDateTime, formatMoney, formatNumber } from '@/lib/format'
 
@@ -114,12 +120,12 @@ export default function CharitiesPage() {
       dataIndex: 'organizationName',
       render: (_, row) => (
         <Space>
-          <Avatar src={row.avatarUrl ?? undefined} shape="square">
+          <Avatar src={resolveAssetUrl(row.avatarUrl)} shape="square">
             {row.organizationName.slice(0, 1)}
           </Avatar>
           <span>
             <div>{row.organizationName}</div>
-            <small style={{ color: '#8c8c8c' }}>{row.address ?? '—'}</small>
+            <Typography.Text type="secondary">{row.address ?? '—'}</Typography.Text>
           </span>
         </Space>
       ),
@@ -130,7 +136,7 @@ export default function CharitiesPage() {
       render: (_, row) => (
         <span>
           <div>{row.email ?? row.account?.email ?? '—'}</div>
-          <small style={{ color: '#8c8c8c' }}>{row.phone ?? '—'}</small>
+          <Typography.Text type="secondary">{row.phone ?? '—'}</Typography.Text>
         </span>
       ),
     },
@@ -148,9 +154,9 @@ export default function CharitiesPage() {
       render: (_, row) => (
         <span>
           <div>{formatMoney(row.stats.raised)}</div>
-          <small style={{ color: '#8c8c8c' }}>
+          <Typography.Text type="secondary">
             {formatNumber(row.stats.donations)} lượt · {formatNumber(row.stats.donors)} người
-          </small>
+          </Typography.Text>
         </span>
       ),
     },
@@ -159,7 +165,7 @@ export default function CharitiesPage() {
       dataIndex: 'isActive',
       width: 130,
       render: (value: boolean) =>
-        value ? <Tag color="green">Hoạt động</Tag> : <Tag color="red">Đã khoá</Tag>,
+        value ? <ToneTag tone="success">Hoạt động</ToneTag> : <ToneTag tone="error">Đã khoá</ToneTag>,
     },
     {
       title: 'Tạo lúc',
@@ -203,26 +209,24 @@ export default function CharitiesPage() {
         }
       />
 
-      <Card style={{ marginBottom: 16 }}>
-        <Space wrap>
-          <Input.Search
-            allowClear
-            placeholder="Tên hoặc mô tả"
-            style={{ width: 280 }}
-            onSearch={(value) => {
-              setQ(value.trim())
-              resetPage()
-            }}
-          />
-          <Button icon={<ReloadOutlined />} onClick={() => void query.refetch()} loading={query.isFetching}>
-            Làm mới
-          </Button>
-        </Space>
-      </Card>
+      <FilterCard>
+        <Input.Search
+          allowClear
+          placeholder="Tên hoặc mô tả"
+          style={{ width: 280 }}
+          onSearch={(value) => {
+            setQ(value.trim())
+            resetPage()
+          }}
+        />
+        <Button icon={<ReloadOutlined />} onClick={() => void query.refetch()} loading={query.isFetching}>
+          Làm mới
+        </Button>
+      </FilterCard>
 
       <QueryError error={query.error} />
 
-      <Card>
+      <TableCard>
         <Table<CharityView>
           rowKey="id"
           loading={query.isLoading}
@@ -230,8 +234,9 @@ export default function CharitiesPage() {
           columns={columns}
           scroll={{ x: 1100 }}
           pagination={pagination}
+          locale={{ emptyText: <TableEmpty description="Chưa có tổ chức từ thiện nào" /> }}
         />
-      </Card>
+      </TableCard>
 
       <Modal
         title="Thêm tổ chức từ thiện"
@@ -319,6 +324,29 @@ export default function CharitiesPage() {
 }
 
 function CharityProfileFields() {
+  const form = Form.useFormInstance()
+  const { message } = App.useApp()
+  const fileInput = useRef<HTMLInputElement>(null)
+  const [uploading, setUploading] = useState(false)
+  const previewUrl = Form.useWatch('avatarUrl', form) as string | undefined
+
+  const onFileChosen = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    setUploading(true)
+    try {
+      const url = await uploadImage(file)
+      form.setFieldValue('avatarUrl', url)
+      void form.validateFields(['avatarUrl'])
+      message.success('Đã tải ảnh lên. Bấm Lưu để áp dụng.')
+    } catch (error) {
+      message.error(toApiError(error).message)
+    } finally {
+      setUploading(false)
+    }
+  }
+
   return (
     <>
       <Form.Item
@@ -346,10 +374,43 @@ function CharityProfileFields() {
       </Form.Item>
       <Form.Item
         name="avatarUrl"
-        label="Ảnh đại diện (URL)"
-        rules={[{ type: 'url', message: 'URL không hợp lệ' }]}
+        label="Ảnh đại diện"
+        extra="URL đầy đủ (https://…) hoặc đường dẫn do máy chủ trả về (/uploads/…)."
+        rules={[
+          {
+            validator: (_rule, value: string | undefined) =>
+              !value || isStorableImageUrl(value)
+                ? Promise.resolve()
+                : Promise.reject(new Error('Ảnh phải là URL https://… hoặc đường dẫn /uploads/…')),
+          },
+        ]}
       >
-        <Input maxLength={1000} />
+        <Input maxLength={1000} placeholder="/uploads/2026-11/… hoặc https://…" />
+      </Form.Item>
+      <Form.Item label="Tải ảnh lên máy chủ">
+        <Space align="center">
+          <input
+            ref={fileInput}
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            style={{ display: 'none' }}
+            onChange={(event) => void onFileChosen(event)}
+          />
+          <Button
+            icon={<UploadOutlined />}
+            loading={uploading}
+            onClick={() => fileInput.current?.click()}
+          >
+            Chọn ảnh
+          </Button>
+          {previewUrl ? (
+            <Avatar src={resolveAssetUrl(previewUrl)} shape="square" size={40}>
+              {previewUrl.slice(0, 1)}
+            </Avatar>
+          ) : (
+            <Typography.Text type="secondary">JPEG, PNG, GIF hoặc WebP</Typography.Text>
+          )}
+        </Space>
       </Form.Item>
     </>
   )

@@ -1,6 +1,10 @@
-import { Typography } from 'antd'
 import type { ReactNode } from 'react'
 
+/**
+ * Title + description, with the page's actions on the right. The section a page belongs to is not
+ * repeated here as a kicker: the header breadcrumb already reads "Vận hành › Đơn thuê", and an
+ * uppercase eyebrow above every h1 is the single most recognisable generated-UI tell.
+ */
 export function PageHeader({
   title,
   description,
@@ -11,16 +15,12 @@ export function PageHeader({
   extra?: ReactNode
 }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 16, marginBottom: 16 }}>
-      <div style={{ flex: 1 }}>
-        <Typography.Title level={4} style={{ margin: 0 }}>
-          {title}
-        </Typography.Title>
-        {description ? (
-          <Typography.Text type="secondary">{description}</Typography.Text>
-        ) : null}
+    <div className="pt-page-head pt-rise">
+      <div style={{ minWidth: 0 }}>
+        <h1 className="pt-page-title">{title}</h1>
+        {description ? <p className="pt-page-desc">{description}</p> : null}
       </div>
-      {extra}
+      {extra ? <div className="pt-page-actions">{extra}</div> : null}
     </div>
   )
 }

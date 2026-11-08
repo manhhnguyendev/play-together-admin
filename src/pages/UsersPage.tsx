@@ -1,4 +1,4 @@
-import { Avatar, Button, Card, Form, Input, InputNumber, Modal, Select, Space, Switch, Table, Tag } from 'antd'
+import { Avatar, Button, Form, Input, InputNumber, Modal, Select, Space, Switch, Table, Tag, Typography } from 'antd'
 import type { TableProps } from 'antd'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -14,9 +14,13 @@ import {
   type UserSummary,
 } from '@/api/types'
 import { ConfirmReasonModal } from '@/components/ConfirmReasonModal'
+import { FilterCard } from '@/components/FilterCard'
 import { PageHeader } from '@/components/PageHeader'
+import { resolveAssetUrl } from '@/lib/assets'
 import { QueryError } from '@/components/QueryError'
-import { StatusTag } from '@/components/StatusTag'
+import { StatusTag, ToneTag } from '@/components/StatusTag'
+import { TableCard } from '@/components/TableCard'
+import { TableEmpty } from '@/components/TableEmpty'
 import { canOpenDossier, tierOf } from '@/auth/permissions'
 import { useAdminStore } from '@/auth/store'
 import { useApiMutation } from '@/hooks/useApiMutation'
@@ -126,14 +130,17 @@ export default function UsersPage() {
     {
       title: 'Người dùng',
       dataIndex: 'name',
+      width: 260,
       render: (_, user) => (
         <Space>
-          <Avatar src={user.avatarUrl ?? undefined}>{user.name.slice(0, 1)}</Avatar>
-          <span>
-            <div>
+          <Avatar src={resolveAssetUrl(user.avatarUrl)}>{user.name.slice(0, 1)}</Avatar>
+          <span style={{ display: 'block', minWidth: 0, maxWidth: 190 }}>
+            <Typography.Text ellipsis style={{ display: 'block', maxWidth: 190 }}>
               {canOpenDossier(viewerTier) ? <Link to={`/users/${user.id}`}>{user.name}</Link> : user.name}
-            </div>
-            <small style={{ color: '#8c8c8c' }}>{user.email ?? '—'}</small>
+            </Typography.Text>
+            <Typography.Text type="secondary" ellipsis style={{ display: 'block', maxWidth: 190 }}>
+              {user.email ?? '—'}
+            </Typography.Text>
           </span>
         </Space>
       ),
@@ -158,7 +165,7 @@ export default function UsersPage() {
       render: (value: string, user) => (
         <Space size={4}>
           <StatusTag status={value} />
-          {user.isActive ? null : <Tag color="red">Đã khoá</Tag>}
+          {user.isActive ? null : <ToneTag tone="error">Đã khoá</ToneTag>}
         </Space>
       ),
     },
@@ -166,7 +173,7 @@ export default function UsersPage() {
       title: 'Người chơi',
       dataIndex: 'isPlayer',
       width: 110,
-      render: (value: boolean) => (value ? <Tag color="green">Có</Tag> : '—'),
+      render: (value: boolean) => (value ? <ToneTag tone="success">Có</ToneTag> : '—'),
     },
     {
       title: 'Giá/giờ',
@@ -236,55 +243,53 @@ export default function UsersPage() {
     <>
       <PageHeader title="Tài khoản" description="Tìm kiếm, phân quyền vận hành và khoá tài khoản" />
 
-      <Card style={{ marginBottom: 16 }}>
-        <Space wrap size={12}>
-          <Input.Search
-            allowClear
-            placeholder="Tên hoặc email"
-            style={{ width: 260 }}
-            value={keyword}
-            onChange={(event) => setKeyword(event.target.value)}
-            onSearch={(value) => setFilter('q', value.trim() || null)}
-          />
-          <Select
-            allowClear
-            placeholder="Vai trò"
-            style={{ width: 160 }}
-            value={filters.role}
-            onChange={(value) => setFilter('role', value)}
-            options={ROLE_OPTIONS}
-          />
-          <Select
-            allowClear
-            placeholder="Kích hoạt"
-            style={{ width: 160 }}
-            value={filters.active}
-            onChange={(value) => setFilter('active', value)}
-            options={[
-              { value: 'true', label: 'Đang hoạt động' },
-              { value: 'false', label: 'Đã khoá' },
-            ]}
-          />
-          <Select
-            allowClear
-            placeholder="Chế độ người chơi"
-            style={{ width: 180 }}
-            value={filters.player}
-            onChange={(value) => setFilter('player', value)}
-            options={[
-              { value: 'true', label: 'Đang nhận thuê' },
-              { value: 'false', label: 'Không nhận thuê' },
-            ]}
-          />
-          <Button type="text" onClick={clearFilters}>
-            Xoá bộ lọc
-          </Button>
-        </Space>
-      </Card>
+      <FilterCard>
+        <Input.Search
+          allowClear
+          placeholder="Tên hoặc email"
+          style={{ width: 260 }}
+          value={keyword}
+          onChange={(event) => setKeyword(event.target.value)}
+          onSearch={(value) => setFilter('q', value.trim() || null)}
+        />
+        <Select
+          allowClear
+          placeholder="Vai trò"
+          style={{ width: 160 }}
+          value={filters.role}
+          onChange={(value) => setFilter('role', value)}
+          options={ROLE_OPTIONS}
+        />
+        <Select
+          allowClear
+          placeholder="Kích hoạt"
+          style={{ width: 160 }}
+          value={filters.active}
+          onChange={(value) => setFilter('active', value)}
+          options={[
+            { value: 'true', label: 'Đang hoạt động' },
+            { value: 'false', label: 'Đã khoá' },
+          ]}
+        />
+        <Select
+          allowClear
+          placeholder="Chế độ người chơi"
+          style={{ width: 180 }}
+          value={filters.player}
+          onChange={(value) => setFilter('player', value)}
+          options={[
+            { value: 'true', label: 'Đang nhận thuê' },
+            { value: 'false', label: 'Không nhận thuê' },
+          ]}
+        />
+        <Button type="text" onClick={clearFilters}>
+          Xoá bộ lọc
+        </Button>
+      </FilterCard>
 
       <QueryError error={query.error} />
 
-      <Card>
+      <TableCard>
         <Table<UserSummary>
           rowKey="id"
           loading={query.isLoading}
@@ -292,8 +297,9 @@ export default function UsersPage() {
           columns={columns}
           scroll={{ x: 1300 }}
           pagination={pagination}
+          locale={{ emptyText: <TableEmpty description="Chưa có tài khoản nào khớp bộ lọc" /> }}
         />
-      </Card>
+      </TableCard>
 
       <Modal
         title={`Cập nhật ${editing?.name ?? ''}`}

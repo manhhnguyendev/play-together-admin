@@ -1,5 +1,5 @@
 import { ReloadOutlined } from '@ant-design/icons'
-import { Alert, Button, Card, Input, Select, Space, Table, Tag } from 'antd'
+import { Alert, Button, Input, Select, Space, Table, Tag, Typography } from 'antd'
 import type { TableProps } from 'antd'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -11,10 +11,13 @@ import {
   type ListOpsOrdersParams,
 } from '@/api/types'
 import { PartyLink } from '@/components/PartyLink'
+import { FilterCard } from '@/components/FilterCard'
 import { PageHeader } from '@/components/PageHeader'
 import { QueryError } from '@/components/QueryError'
 import { DateRangeFilter } from '@/components/DateRangeFilter'
 import { StatusTag } from '@/components/StatusTag'
+import { TableCard } from '@/components/TableCard'
+import { TableEmpty } from '@/components/TableEmpty'
 import { usePagedQuery } from '@/hooks/usePagedQuery'
 import { formatDateTime, formatMoney, formatNumber } from '@/lib/format'
 import { CLOSE_REASON_LABELS, ORDER_PARTY_LABELS, formatBasisPoints, labelOf, statusOptions } from '@/lib/labels'
@@ -73,12 +76,15 @@ export default function OrdersPage() {
     {
       title: 'Game',
       dataIndex: 'games',
+      width: 220,
       render: (_, row) => (
-        <Space size={4} wrap>
+        <div className="pt-tag-row">
           {row.games.map((game) => (
-            <Tag key={game.id}>{game.name}</Tag>
+            <Tag key={game.id} className="pt-tag-fit">
+              {game.name}
+            </Tag>
           ))}
-        </Space>
+        </div>
       ),
     },
     {
@@ -92,9 +98,9 @@ export default function OrdersPage() {
         row.startsAt ? (
           <span>
             <div>{formatDateTime(row.startsAt)}</div>
-            <small style={{ color: '#8c8c8c' }}>
+            <Typography.Text type="secondary">
               {row.scheduledEndAt ? `đến ${formatDateTime(row.scheduledEndAt)}` : 'chưa chốt giờ kết thúc'}
-            </small>
+            </Typography.Text>
           </span>
         ) : (
           '—'
@@ -105,10 +111,10 @@ export default function OrdersPage() {
       dataIndex: 'status',
       width: 160,
       render: (_, row) => (
-        <Space size={4} direction="vertical">
+        <Space size={4} orientation="vertical">
           <StatusTag status={row.status} />
           {row.closeReason ? (
-            <small style={{ color: '#8c8c8c' }}>{labelOf(CLOSE_REASON_LABELS, row.closeReason)}</small>
+            <Typography.Text type="secondary">{labelOf(CLOSE_REASON_LABELS, row.closeReason)}</Typography.Text>
           ) : null}
         </Space>
       ),
@@ -170,43 +176,41 @@ export default function OrdersPage() {
         description="Mọi phiên thuê trên nền tảng, lọc theo trạng thái, người tham gia hoặc khoảng thời gian"
       />
 
-      <Card style={{ marginBottom: 16 }}>
-        <Space wrap size={12}>
-          <Input.Search
-            allowClear
-            placeholder="Tên người thuê hoặc người chơi"
-            style={{ width: 260 }}
-            value={keyword}
-            onChange={(event) => setKeyword(event.target.value)}
-            onSearch={(value) => setFilter('q', value.trim() || null)}
-          />
-          <Select
-            allowClear
-            placeholder="Trạng thái"
-            style={{ width: 180 }}
-            value={filters.status}
-            onChange={(value) => setFilter('status', value)}
-            options={statusOptions(ORDER_STATUSES)}
-          />
-          <DateRangeFilter
-            from={filters.from}
-            to={filters.to}
-            onChange={(range) => setFilters(range)}
-          />
-          <Button
-            icon={<ReloadOutlined />}
-            onClick={() => void query.refetch()}
-            loading={query.isFetching}
-          >
-            Làm mới
+      <FilterCard>
+        <Input.Search
+          allowClear
+          placeholder="Tên người thuê hoặc người chơi"
+          style={{ width: 260 }}
+          value={keyword}
+          onChange={(event) => setKeyword(event.target.value)}
+          onSearch={(value) => setFilter('q', value.trim() || null)}
+        />
+        <Select
+          allowClear
+          placeholder="Trạng thái"
+          style={{ width: 180 }}
+          value={filters.status}
+          onChange={(value) => setFilter('status', value)}
+          options={statusOptions(ORDER_STATUSES)}
+        />
+        <DateRangeFilter
+          from={filters.from}
+          to={filters.to}
+          onChange={(range) => setFilters(range)}
+        />
+        <Button
+          icon={<ReloadOutlined />}
+          onClick={() => void query.refetch()}
+          loading={query.isFetching}
+        >
+          Làm mới
+        </Button>
+        {filtered ? (
+          <Button type="text" onClick={clearFilters}>
+            Xoá bộ lọc
           </Button>
-          {filtered ? (
-            <Button type="text" onClick={clearFilters}>
-              Xoá bộ lọc
-            </Button>
-          ) : null}
-        </Space>
-      </Card>
+        ) : null}
+      </FilterCard>
 
       {filters.hirerId || filters.playerId ? (
         <Alert
@@ -228,17 +232,18 @@ export default function OrdersPage() {
 
       <QueryError error={query.error} />
 
-      <Card>
+      <TableCard>
         <Table<AdminOrderRowDto>
           rowKey="id"
           loading={query.isLoading}
           dataSource={query.data?.items ?? []}
           columns={columns}
-          scroll={{ x: 1500 }}
+          scroll={{ x: 1720 }}
           pagination={pagination}
           onChange={onTableChange}
+          locale={{ emptyText: <TableEmpty description="Chưa có đơn thuê nào khớp bộ lọc" /> }}
         />
-      </Card>
+      </TableCard>
     </>
   )
 }

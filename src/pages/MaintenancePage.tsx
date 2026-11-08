@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
-import { Alert, Card, Space, Switch, Tag, Typography } from 'antd'
+import { Alert, Card, Space, Switch, Typography } from 'antd'
 import { useState } from 'react'
 import { adminService, configService } from '@/api/admin'
 import { adminKeys, publicConfigKey } from '@/api/keys'
 import { ConfirmReasonModal } from '@/components/ConfirmReasonModal'
 import { PageHeader } from '@/components/PageHeader'
 import { QueryError } from '@/components/QueryError'
+import { ToneTag } from '@/components/StatusTag'
 import { useApiMutation } from '@/hooks/useApiMutation'
 
 export default function MaintenancePage() {
@@ -32,7 +33,11 @@ export default function MaintenancePage() {
         <Space orientation="vertical" size={16} style={{ width: '100%' }}>
           <Space size={12}>
             <Typography.Text strong>Trạng thái hiện tại:</Typography.Text>
-            <Tag color={enabled ? 'red' : 'green'}>{enabled ? 'ĐANG BẢO TRÌ' : 'Đang hoạt động'}</Tag>
+            {enabled ? (
+              <ToneTag tone="error">ĐANG BẢO TRÌ</ToneTag>
+            ) : (
+              <ToneTag tone="success">Đang hoạt động</ToneTag>
+            )}
           </Space>
 
           <Space size={12}>

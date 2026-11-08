@@ -4,59 +4,58 @@ import {
   AuditOutlined,
   BellOutlined,
   DashboardOutlined,
+  DesktopOutlined,
+  DownOutlined,
   FlagOutlined,
   HeartOutlined,
   LogoutOutlined,
+  MenuFoldOutlined,
+  MenuUnfoldOutlined,
   MessageOutlined,
+  MoonOutlined,
   ProfileOutlined,
+  RightOutlined,
   SettingOutlined,
   StarOutlined,
+  SunOutlined,
   TeamOutlined,
   ToolOutlined,
   WalletOutlined,
 } from '@ant-design/icons'
-import { Alert, Avatar, Dropdown, Layout, Menu, Result, Space, Tag, Typography } from 'antd'
+import { useQuery } from '@tanstack/react-query'
+import { Alert, Button, Dropdown, Layout, Menu, Result, Segmented, Tooltip, theme } from 'antd'
 import type { MenuProps } from 'antd'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { healthControllerCheck } from '@/api/generated/endpoints/health/health'
 import { useAdminStore } from '@/auth/store'
-import { canOpenPath, tierOf, visibleSections } from '@/auth/permissions'
+import { canOpenPath, canOpenSection, sectionOf, tierOf, visibleSections } from '@/auth/permissions'
+import { BrandMark } from '@/components/BrandMark'
 import { ADMIN_TIER_LABELS } from '@/lib/labels'
+import { NAV_GROUPS, SECTION_META } from '@/lib/sections'
+import { useResolvedTheme, useThemeMode, type ThemeMode } from '@/lib/themeMode'
 
-/** Sections in reading order; each key is the route prefix it guards. */
-const GROUPS: { title: string; items: { key: string; icon: ReactNode; label: string }[] }[] = [
-  {
-    title: '',
-    items: [{ key: '/', icon: <DashboardOutlined />, label: 'Tổng quan' }],
-  },
-  {
-    title: 'Vận hành',
-    items: [
-      { key: '/orders', icon: <ProfileOutlined />, label: 'Đơn thuê' },
-      { key: '/users', icon: <TeamOutlined />, label: 'Tài khoản' },
-      { key: '/withdrawals', icon: <WalletOutlined />, label: 'Chi trả' },
-      { key: '/money', icon: <AccountBookOutlined />, label: 'Sổ tiền' },
-      { key: '/charities', icon: <HeartOutlined />, label: 'Từ thiện' },
-    ],
-  },
-  {
-    title: 'Kiểm duyệt',
-    items: [
-      { key: '/reports', icon: <FlagOutlined />, label: 'Báo cáo' },
-      { key: '/ratings', icon: <StarOutlined />, label: 'Đánh giá gắn cờ' },
-      { key: '/feedback', icon: <MessageOutlined />, label: 'Phản hồi' },
-      { key: '/broadcast', icon: <BellOutlined />, label: 'Thông báo' },
-    ],
-  },
-  {
-    title: 'Quản trị',
-    items: [
-      { key: '/catalog', icon: <AppstoreOutlined />, label: 'Danh mục game' },
-      { key: '/configs', icon: <SettingOutlined />, label: 'Cấu hình' },
-      { key: '/maintenance', icon: <ToolOutlined />, label: 'Bảo trì' },
-      { key: '/audit', icon: <AuditOutlined />, label: 'Nhật ký thao tác' },
-    ],
-  },
+const ICONS: Record<string, ReactNode> = {
+  '/': <DashboardOutlined />,
+  '/orders': <ProfileOutlined />,
+  '/users': <TeamOutlined />,
+  '/withdrawals': <WalletOutlined />,
+  '/money': <AccountBookOutlined />,
+  '/charities': <HeartOutlined />,
+  '/reports': <FlagOutlined />,
+  '/ratings': <StarOutlined />,
+  '/feedback': <MessageOutlined />,
+  '/broadcast': <BellOutlined />,
+  '/catalog': <AppstoreOutlined />,
+  '/configs': <SettingOutlined />,
+  '/maintenance': <ToolOutlined />,
+  '/audit': <AuditOutlined />,
+}
+
+const THEME_OPTIONS = [
+  { value: 'light', label: <Tooltip title="Sáng"><SunOutlined /></Tooltip> },
+  { value: 'dark', label: <Tooltip title="Tối"><MoonOutlined /></Tooltip> },
+  { value: 'system', label: <Tooltip title="Theo hệ thống"><DesktopOutlined /></Tooltip> },
 ]
 
 export function AdminLayout() {
@@ -64,95 +63,163 @@ export function AdminLayout() {
   const location = useLocation()
   const user = useAdminStore((state) => state.user)
   const signOut = useAdminStore((state) => state.signOut)
+  const { token } = theme.useToken()
+  const [collapsed, setCollapsed] = useState(false)
+  const mode = useThemeMode((state) => state.mode)
+  const setMode = useThemeMode((state) => state.setMode)
+  const resolved = useResolvedTheme()
+
+  const health = useQuery({
+    queryKey: ['ops', 'health'],
+    queryFn: () => healthControllerCheck(),
+    refetchInterval: 60_000,
+    retry: 1,
+  })
+  const healthLabel = health.isPending
+    ? 'Đang nối API…'
+    : health.isSuccess
+      ? 'API đang hoạt động'
+      : 'Mất kết nối API'
 
   const tier = tierOf(user)
   const allowed = visibleSections(tier)
-  const selectedKey = canOpenPath(tier, location.pathname)
-    ? `/${location.pathname.split('/')[1] ?? ''}`
-    : '/'
+  const section = sectionOf(location.pathname)
+  const meta = SECTION_META[section] ?? SECTION_META['/']
+  // Dossier routes carry their own RBAC key but sit under the account list in the sider; a tier that
+  // may read the dossier without a menu entry of its own gets no highlight rather than a wrong one.
+  const navKey = section === '/users/:id' ? '/users' : section
+  const selectedKeys =
+    canOpenPath(tier, location.pathname) && allowed.includes(navKey) ? [navKey] : []
 
-  const menuItems: MenuProps['items'] = GROUPS.flatMap((group) => {
-    const items = group.items.filter((item) => allowed.includes(item.key))
-    if (items.length === 0) return []
-    const labelled = group.title
-      ? [{ key: `group:${group.title}`, label: group.title, type: 'group' as const }]
-      : []
+  const menuItems: MenuProps['items'] = NAV_GROUPS.flatMap((group) => {
+    const keys = group.keys.filter((key) => allowed.includes(key))
+    if (keys.length === 0) return []
     return [
-      ...labelled,
-      ...items.map((item) => ({ key: item.key, icon: item.icon, label: item.label })),
-      { type: 'divider' as const },
+      ...(group.title
+        ? [{ key: `group:${group.title}`, label: group.title, type: 'group' as const }]
+        : []),
+      ...keys.map((key) => ({
+        key,
+        icon: <span className="pt-nav-icon">{ICONS[key]}</span>,
+        label: SECTION_META[key].label,
+      })),
     ]
   })
-  menuItems.pop()
 
   const accountMenu: MenuProps['items'] = [
-    { key: 'profile', label: user?.email ?? 'Quản trị viên', disabled: true },
-    { type: 'divider' },
+    ...(canOpenSection(tier, '/audit')
+      ? [{ key: 'audit', icon: <AuditOutlined />, label: 'Nhật ký thao tác' }]
+      : []),
+    { type: 'divider' as const },
     { key: 'logout', icon: <LogoutOutlined />, label: 'Đăng xuất', danger: true },
   ]
 
   const denied = !canOpenPath(tier, location.pathname)
+  const initial = user?.name?.slice(0, 1) ?? 'A'
+  const tierLabel = tier ? ADMIN_TIER_LABELS[tier] : 'Chưa phân quyền'
 
   return (
     <Layout style={{ minHeight: '100vh' }}>
-      <Layout.Sider width={228} breakpoint="lg" collapsedWidth={64} theme="dark">
-        <div
-          style={{
-            height: 56,
-            display: 'flex',
-            alignItems: 'center',
-            paddingLeft: 20,
-            color: '#fff',
-            fontWeight: 700,
-            letterSpacing: 0.3,
-          }}
-        >
-          Play Together
+      <Layout.Sider
+        className="pt-sider"
+        width={232}
+        breakpoint="lg"
+        collapsedWidth={68}
+        collapsed={collapsed}
+        onCollapse={setCollapsed}
+        trigger={null}
+        theme="light"
+        style={{ background: 'var(--pt-sider-bg)', borderInlineEnd: `1px solid ${token.colorBorderSecondary}` }}
+      >
+        <div className="pt-brand" style={{ justifyContent: collapsed ? 'center' : 'flex-start', paddingInline: collapsed ? 0 : 20 }}>
+          <BrandMark size={30} />
+          {collapsed ? null : (
+            <span style={{ minWidth: 0 }}>
+              <span style={{ display: 'block', fontWeight: 700, color: token.colorText, lineHeight: 1.3 }}>
+                Play Together
+              </span>
+              <span style={{ display: 'block', fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase', color: token.colorTextTertiary, lineHeight: 1.3 }}>
+                Bảng điều hành
+              </span>
+            </span>
+          )}
         </div>
         <Menu
-          theme="dark"
+          className="pt-nav"
+          theme="light"
           mode="inline"
           items={menuItems}
-          selectedKeys={[selectedKey]}
+          selectedKeys={selectedKeys}
           onClick={({ key }) => navigate(key)}
         />
       </Layout.Sider>
 
       <Layout>
-        <Layout.Header
-          style={{
-            background: '#fff',
-            paddingInline: 24,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'flex-end',
-            borderBottom: '1px solid #f0f0f0',
-          }}
-        >
-          <Space size={12}>
-            {tier ? (
-              <Tag color={tier === 'SUPER_ADMIN' ? 'purple' : 'blue'}>{ADMIN_TIER_LABELS[tier]}</Tag>
-            ) : (
-              <Tag>Tài khoản chưa được phân quyền</Tag>
-            )}
+        <Layout.Header className="pt-header">
+          <div className="pt-header-left">
+            <Button
+              type="text"
+              className="pt-collapse-btn"
+              icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+              onClick={() => setCollapsed(!collapsed)}
+              aria-label={collapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'}
+            />
+            <div className="pt-crumb">
+              <span className="pt-crumb-group">{meta.group}</span>
+              <RightOutlined className="pt-crumb-sep" />
+              <span className="pt-crumb-label" style={{ color: token.colorText }}>{meta.label}</span>
+            </div>
+          </div>
+          <div className="pt-header-actions">
+            <Segmented
+              className="pt-theme-seg"
+              value={mode}
+              onChange={(value) => setMode(value as ThemeMode)}
+              options={THEME_OPTIONS}
+              aria-label="Chế độ giao diện"
+            />
+            <span className="pt-header-divider" aria-hidden="true" />
             <Dropdown
+              trigger={['click']}
+              placement="bottomRight"
               menu={{
                 items: accountMenu,
                 onClick: ({ key }) => {
                   if (key === 'logout') void signOut()
+                  if (key === 'audit') navigate('/audit')
                 },
               }}
-              placement="bottomRight"
+              popupRender={(node) => (
+                <div className="pt-profile-pop">
+                  <div className="pt-profile-card">
+                    <span className="pt-profile-avatar pt-profile-avatar-lg">{initial}</span>
+                    <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                      <strong style={{ fontSize: 13, color: token.colorText }}>{user?.name ?? 'Quản trị viên'}</strong>
+                      <span style={{ fontSize: 11.5, color: token.colorTextTertiary, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {user?.email ?? 'Chưa có email'}
+                      </span>
+                      <span style={{ fontSize: 11, color: resolved === 'dark' ? '#BCB3FF' : '#473EB0', fontWeight: 600 }}>
+                        {tierLabel}
+                      </span>
+                    </span>
+                  </div>
+                  {node}
+                </div>
+              )}
             >
-              <Space style={{ cursor: 'pointer' }}>
-                <Avatar size="small">{user?.name?.slice(0, 1) ?? 'A'}</Avatar>
-                <Typography.Text>{user?.name ?? 'Quản trị viên'}</Typography.Text>
-              </Space>
+              <button type="button" className="pt-profile" aria-label="Mở menu tài khoản">
+                <span className="pt-profile-avatar">{initial}</span>
+                <span className="pt-profile-text">
+                  <strong style={{ color: token.colorText }}>{user?.name ?? 'Quản trị viên'}</strong>
+                  <small style={{ color: token.colorTextTertiary }}>{tierLabel}</small>
+                </span>
+                <DownOutlined className="pt-profile-caret" />
+              </button>
             </Dropdown>
-          </Space>
+          </div>
         </Layout.Header>
 
-        <Layout.Content style={{ padding: 24 }}>
+        <Layout.Content className="pt-content">
           {denied ? (
             <>
               {tier === null ? (
@@ -169,7 +236,7 @@ export function AdminLayout() {
                 title="Trang này nằm ngoài quyền của bạn"
                 subTitle="Mỗi nhóm vận hành chỉ thấy phần việc của mình. Quay lại bảng tổng quan để xem những gì bạn được phép làm."
                 extra={
-                  <a onClick={() => navigate('/')}>Về bảng tổng quan</a>
+                  <Button type="primary" onClick={() => navigate('/')}>Về bảng tổng quan</Button>
                 }
               />
             </>
@@ -177,6 +244,19 @@ export function AdminLayout() {
             <Outlet />
           )}
         </Layout.Content>
+
+        <Layout.Footer className="pt-footer">
+          <span className="pt-footer-brand">
+            <BrandMark size={14} />
+            Play Together · Bảng điều hành
+          </span>
+          <span className="pt-footer-meta">
+            <span className={health.isSuccess ? 'pt-dot' : health.isPending ? 'pt-dot pt-dot-busy' : 'pt-dot pt-dot-down'} />
+            {healthLabel}
+            <span className="pt-footer-sep" aria-hidden="true" />
+            © 2026 Play Together
+          </span>
+        </Layout.Footer>
       </Layout>
     </Layout>
   )

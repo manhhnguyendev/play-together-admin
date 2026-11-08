@@ -1,4 +1,4 @@
-import { Alert, App, Button, Card, Form, Input, Result } from 'antd'
+import { Alert, App, Button, Card, Form, Input, Result, Typography } from 'antd'
 import { useState } from 'react'
 import { adminService } from '@/api/admin'
 import { PageHeader } from '@/components/PageHeader'
@@ -45,7 +45,9 @@ export default function BroadcastPage() {
             <strong>{values.title.trim()}</strong>
           </p>
           <p style={{ marginBottom: 8 }}>{values.body.trim()}</p>
-          <p style={{ marginBottom: 0, color: '#8c8c8c' }}>Không thể thu hồi sau khi gửi.</p>
+          <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
+            Không thể thu hồi sau khi gửi.
+          </Typography.Paragraph>
         </div>
       ),
       onOk: () => mutation.mutate(values),
@@ -54,7 +56,7 @@ export default function BroadcastPage() {
 
   return (
     <>
-      <PageHeader title="Thông báo toàn hệ thống" description="Gửi notification trong app tới mọi tài khoản đang hoạt động" />
+      <PageHeader title="Thông báo toàn hệ thống" description="Gửi thông báo trong app tới mọi tài khoản đang hoạt động" />
 
       {recipients !== null ? (
         <Result

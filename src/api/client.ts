@@ -93,6 +93,9 @@ const CODE_MESSAGES: Record<string, string> = {
   account_maintained: 'Hệ thống đang bảo trì, vui lòng thử lại sau.',
   email_taken: 'Email này đã có tài khoản sử dụng.',
   internal_error: 'Hệ thống gặp lỗi khi xử lý yêu cầu. Vui lòng thử lại.',
+  no_file_uploaded: 'Chưa có tệp ảnh nào được chọn.',
+  unsupported_image_type: 'Ảnh phải là JPEG, PNG, GIF hoặc WebP.',
+  image_too_large: 'Ảnh vượt quá dung lượng cho phép.',
 }
 
 const joinErrors = (errors: Record<string, string[]> | string[] | undefined): string | undefined => {
