@@ -180,7 +180,13 @@ function GamesTab() {
             okButtonProps={{ danger: true }}
             onConfirm={() => deleteMutation.mutate(row.id)}
           >
-            <Button size="small" danger icon={<Icon glyph={Trash2} />} />
+            <Button
+              size="small"
+              danger
+              icon={<Icon glyph={Trash2} />}
+              aria-label="Xoá game"
+              title="Xoá game"
+            />
           </Popconfirm>
         </Space>
       ),
@@ -387,6 +393,8 @@ function RanksPanel({ gameId }: { gameId: string }) {
                 <Button
                   size="small"
                   icon={<Icon glyph={Pencil} />}
+                  aria-label="Sửa thứ hạng"
+                  title="Sửa thứ hạng"
                   onClick={() => {
                     setEditing(row)
                     form.setFieldsValue({ no: row.no, name: row.name })
@@ -399,7 +407,13 @@ function RanksPanel({ gameId }: { gameId: string }) {
                   okButtonProps={{ danger: true }}
                   onConfirm={() => deleteMutation.mutate(row.id)}
                 >
-                  <Button size="small" danger icon={<Icon glyph={Trash2} />} />
+                  <Button
+                    size="small"
+                    danger
+                    icon={<Icon glyph={Trash2} />}
+                    aria-label="Xoá thứ hạng"
+                    title="Xoá thứ hạng"
+                  />
                 </Popconfirm>
               </Space>
             ),
@@ -473,6 +487,8 @@ function GameTypesTab() {
           <Button
             size="small"
             icon={<Icon glyph={Pencil} />}
+            aria-label="Sửa thể loại"
+            title="Sửa thể loại"
             onClick={() => {
               setEditing(row)
               setModalOpen(true)
@@ -485,7 +501,13 @@ function GameTypesTab() {
             okButtonProps={{ danger: true }}
             onConfirm={() => deleteMutation.mutate(row.id)}
           >
-            <Button size="small" danger icon={<Icon glyph={Trash2} />} />
+            <Button
+              size="small"
+              danger
+              icon={<Icon glyph={Trash2} />}
+              aria-label="Xoá thể loại"
+              title="Xoá thể loại"
+            />
           </Popconfirm>
         </Space>
       ),

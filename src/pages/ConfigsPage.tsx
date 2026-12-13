@@ -143,6 +143,8 @@ export default function ConfigsPage() {
             <Button
               size="small"
               icon={<Icon glyph={Pencil} />}
+              aria-label="Sửa cấu hình"
+              title="Sửa cấu hình"
               onClick={() => {
                 setEditing(row)
               }}
