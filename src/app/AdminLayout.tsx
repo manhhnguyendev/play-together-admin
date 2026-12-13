@@ -1,27 +1,27 @@
 import {
-  AccountBookOutlined,
-  AppstoreOutlined,
-  AuditOutlined,
-  BellOutlined,
-  DashboardOutlined,
-  DesktopOutlined,
-  DownOutlined,
-  FlagOutlined,
-  HeartOutlined,
-  LogoutOutlined,
-  MenuFoldOutlined,
-  MenuUnfoldOutlined,
-  MessageOutlined,
-  MoonOutlined,
-  ProfileOutlined,
-  RightOutlined,
-  SettingOutlined,
-  StarOutlined,
-  SunOutlined,
-  TeamOutlined,
-  ToolOutlined,
-  WalletOutlined,
-} from '@ant-design/icons'
+  Banknote,
+  ChevronDown,
+  ChevronRight,
+  ClipboardList,
+  Flag,
+  HeartHandshake,
+  LayoutDashboard,
+  LayoutGrid,
+  LogOut,
+  Megaphone,
+  MessageSquareText,
+  Monitor,
+  Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
+  ScrollText,
+  ShieldCheck,
+  SlidersHorizontal,
+  Star,
+  Sun,
+  Users,
+  Wrench,
+} from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { Alert, Button, Dropdown, Layout, Menu, Result, Segmented, Tooltip, theme } from 'antd'
 import type { MenuProps } from 'antd'
@@ -31,31 +31,32 @@ import { healthControllerCheck } from '@/api/generated/endpoints/health/health'
 import { useAdminStore } from '@/auth/store'
 import { canOpenPath, canOpenSection, sectionOf, tierOf, visibleSections } from '@/auth/permissions'
 import { BrandMark } from '@/components/BrandMark'
+import { Icon } from '@/components/Icon'
 import { ADMIN_TIER_LABELS } from '@/lib/labels'
 import { NAV_GROUPS, SECTION_META } from '@/lib/sections'
 import { useResolvedTheme, useThemeMode, type ThemeMode } from '@/lib/themeMode'
 
 const ICONS: Record<string, ReactNode> = {
-  '/': <DashboardOutlined />,
-  '/orders': <ProfileOutlined />,
-  '/users': <TeamOutlined />,
-  '/withdrawals': <WalletOutlined />,
-  '/money': <AccountBookOutlined />,
-  '/charities': <HeartOutlined />,
-  '/reports': <FlagOutlined />,
-  '/ratings': <StarOutlined />,
-  '/feedback': <MessageOutlined />,
-  '/broadcast': <BellOutlined />,
-  '/catalog': <AppstoreOutlined />,
-  '/configs': <SettingOutlined />,
-  '/maintenance': <ToolOutlined />,
-  '/audit': <AuditOutlined />,
+  '/': <Icon glyph={LayoutDashboard} size={17} />,
+  '/orders': <Icon glyph={ClipboardList} size={17} />,
+  '/users': <Icon glyph={Users} size={17} />,
+  '/withdrawals': <Icon glyph={Banknote} size={17} />,
+  '/money': <Icon glyph={ScrollText} size={17} />,
+  '/charities': <Icon glyph={HeartHandshake} size={17} />,
+  '/reports': <Icon glyph={Flag} size={17} />,
+  '/ratings': <Icon glyph={Star} size={17} />,
+  '/feedback': <Icon glyph={MessageSquareText} size={17} />,
+  '/broadcast': <Icon glyph={Megaphone} size={17} />,
+  '/catalog': <Icon glyph={LayoutGrid} size={17} />,
+  '/configs': <Icon glyph={SlidersHorizontal} size={17} />,
+  '/maintenance': <Icon glyph={Wrench} size={17} />,
+  '/audit': <Icon glyph={ShieldCheck} size={17} />,
 }
 
 const THEME_OPTIONS = [
-  { value: 'light', label: <Tooltip title="Sáng"><SunOutlined /></Tooltip> },
-  { value: 'dark', label: <Tooltip title="Tối"><MoonOutlined /></Tooltip> },
-  { value: 'system', label: <Tooltip title="Theo hệ thống"><DesktopOutlined /></Tooltip> },
+  { value: 'light', label: <Tooltip title="Sáng"><Icon glyph={Sun} size={15} /></Tooltip> },
+  { value: 'dark', label: <Tooltip title="Tối"><Icon glyph={Moon} size={15} /></Tooltip> },
+  { value: 'system', label: <Tooltip title="Theo hệ thống"><Icon glyph={Monitor} size={15} /></Tooltip> },
 ]
 
 export function AdminLayout() {
@@ -108,10 +109,10 @@ export function AdminLayout() {
 
   const accountMenu: MenuProps['items'] = [
     ...(canOpenSection(tier, '/audit')
-      ? [{ key: 'audit', icon: <AuditOutlined />, label: 'Nhật ký thao tác' }]
+      ? [{ key: 'audit', icon: <Icon glyph={ShieldCheck} size={15} />, label: 'Nhật ký thao tác' }]
       : []),
     { type: 'divider' as const },
-    { key: 'logout', icon: <LogoutOutlined />, label: 'Đăng xuất', danger: true },
+    { key: 'logout', icon: <Icon glyph={LogOut} size={15} />, label: 'Đăng xuất', danger: true },
   ]
 
   const denied = !canOpenPath(tier, location.pathname)
@@ -160,13 +161,13 @@ export function AdminLayout() {
             <Button
               type="text"
               className="pt-collapse-btn"
-              icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+              icon={collapsed ? <Icon glyph={PanelLeftOpen} size={17} /> : <Icon glyph={PanelLeftClose} size={17} />}
               onClick={() => setCollapsed(!collapsed)}
               aria-label={collapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'}
             />
             <div className="pt-crumb">
               <span className="pt-crumb-group">{meta.group}</span>
-              <RightOutlined className="pt-crumb-sep" />
+              <Icon glyph={ChevronRight} size={12} strokeWidth={2} className="pt-crumb-sep" />
               <span className="pt-crumb-label" style={{ color: token.colorText }}>{meta.label}</span>
             </div>
           </div>
@@ -213,7 +214,7 @@ export function AdminLayout() {
                   <strong style={{ color: token.colorText }}>{user?.name ?? 'Quản trị viên'}</strong>
                   <small style={{ color: token.colorTextTertiary }}>{tierLabel}</small>
                 </span>
-                <DownOutlined className="pt-profile-caret" />
+                <Icon glyph={ChevronDown} size={13} className="pt-profile-caret" />
               </button>
             </Dropdown>
           </div>

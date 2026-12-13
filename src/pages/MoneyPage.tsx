@@ -1,4 +1,7 @@
-import { ReloadOutlined } from '@ant-design/icons'
+import {
+  RefreshCw,
+} from 'lucide-react'
+import { Icon } from '@/components/Icon'
 import { Button, Card, Input, InputNumber, Select, Space, Statistic, Table, Tabs, Typography, theme } from 'antd'
 import type { TableProps } from 'antd'
 import { useState } from 'react'
@@ -216,7 +219,7 @@ function LedgerTab() {
           value={amount(filters.maxAmount)}
           onChange={(value) => setFilter('maxAmount', value === null ? null : String(value))}
         />
-        <Button icon={<ReloadOutlined />} onClick={() => void query.refetch()} loading={query.isFetching}>
+        <Button icon={<Icon glyph={RefreshCw} />} onClick={() => void query.refetch()} loading={query.isFetching}>
           Làm mới
         </Button>
         <Button type="text" onClick={clearFilters}>
@@ -372,7 +375,7 @@ function WalletsTab() {
           onChange={(value) => setFilter('pendingOnly', value)}
           options={[{ value: 'true', label: 'Chỉ ví có tiền chờ nhả' }]}
         />
-        <Button icon={<ReloadOutlined />} onClick={() => void query.refetch()} loading={query.isFetching}>
+        <Button icon={<Icon glyph={RefreshCw} />} onClick={() => void query.refetch()} loading={query.isFetching}>
           Làm mới
         </Button>
         <Button type="text" onClick={clearFilters}>
@@ -490,7 +493,7 @@ function DepositsTab() {
           value={amount(filters.maxAmount)}
           onChange={(value) => setFilter('maxAmount', value === null ? null : String(value))}
         />
-        <Button icon={<ReloadOutlined />} onClick={() => void query.refetch()} loading={query.isFetching}>
+        <Button icon={<Icon glyph={RefreshCw} />} onClick={() => void query.refetch()} loading={query.isFetching}>
           Làm mới
         </Button>
         <Button type="text" onClick={clearFilters}>
@@ -592,7 +595,7 @@ function EscrowTab() {
           onChange={(value) => setFilter('status', value)}
           options={statusOptions(ESCROW_STATUSES, 'escrow')}
         />
-        <Button icon={<ReloadOutlined />} onClick={() => void query.refetch()} loading={query.isFetching}>
+        <Button icon={<Icon glyph={RefreshCw} />} onClick={() => void query.refetch()} loading={query.isFetching}>
           Làm mới
         </Button>
         <Button type="text" onClick={clearFilters}>

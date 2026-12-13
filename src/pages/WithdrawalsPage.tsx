@@ -1,4 +1,8 @@
-import { ArrowRightOutlined, ReloadOutlined } from '@ant-design/icons'
+import {
+  ArrowRight,
+  RefreshCw,
+} from 'lucide-react'
+import { Icon } from '@/components/Icon'
 import { Button, Form, Input, Modal, Radio, Select, Table, Tabs, Typography } from 'antd'
 import type { TableProps } from 'antd'
 import { useState } from 'react'
@@ -132,7 +136,7 @@ function UserWithdrawals() {
           }}
           options={STATUS_OPTIONS}
         />
-        <Button icon={<ReloadOutlined />} onClick={() => void query.refetch()} loading={query.isFetching}>
+        <Button icon={<Icon glyph={RefreshCw} />} onClick={() => void query.refetch()} loading={query.isFetching}>
           Làm mới
         </Button>
       </FilterCard>
@@ -219,7 +223,7 @@ function CharityWithdrawals() {
               setTarget(row)
             }}
           >
-            Xử lý <ArrowRightOutlined />
+            Xử lý <Icon glyph={ArrowRight} />
           </Button>
         ) : null,
     },
@@ -239,7 +243,7 @@ function CharityWithdrawals() {
           }}
           options={STATUS_OPTIONS}
         />
-        <Button icon={<ReloadOutlined />} onClick={() => void query.refetch()} loading={query.isFetching}>
+        <Button icon={<Icon glyph={RefreshCw} />} onClick={() => void query.refetch()} loading={query.isFetching}>
           Làm mới
         </Button>
       </FilterCard>

@@ -1,4 +1,8 @@
-import { ArrowLeftOutlined, ProfileOutlined } from '@ant-design/icons'
+import {
+  ArrowLeft,
+  ClipboardList,
+} from 'lucide-react'
+import { Icon } from '@/components/Icon'
 import { useQuery } from '@tanstack/react-query'
 import { Alert, Button, Card, Descriptions, Space, Table, Tag, Timeline, Typography } from 'antd'
 import type { TableProps } from 'antd'
@@ -53,7 +57,7 @@ export default function OrderDetailPage() {
 
       <div className="pt-identity pt-rise">
         <span className="pt-identity-avatar">
-          <ProfileOutlined />
+          <Icon glyph={ClipboardList} />
         </span>
         <span style={{ minWidth: 0 }}>
           <span className="pt-identity-name" style={{ display: 'block' }}>
@@ -321,7 +325,7 @@ export default function OrderDetailPage() {
 function BackToList() {
   return (
     <Link to="/orders">
-      <Button icon={<ArrowLeftOutlined />}>Danh sách đơn</Button>
+      <Button icon={<Icon glyph={ArrowLeft} />}>Danh sách đơn</Button>
     </Link>
   )
 }

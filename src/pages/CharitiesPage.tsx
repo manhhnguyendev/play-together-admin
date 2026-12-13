@@ -1,4 +1,9 @@
-import { PlusOutlined, ReloadOutlined, UploadOutlined } from '@ant-design/icons'
+import {
+  Plus,
+  RefreshCw,
+  Upload,
+} from 'lucide-react'
+import { Icon } from '@/components/Icon'
 import {
   App,
   Avatar,
@@ -203,7 +208,7 @@ export default function CharitiesPage() {
         title="Tổ chức từ thiện"
         description="Tạo tài khoản tổ chức, cập nhật hồ sơ và trạng thái hoạt động"
         extra={
-          <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
+          <Button type="primary" icon={<Icon glyph={Plus} />} onClick={openCreate}>
             Thêm tổ chức
           </Button>
         }
@@ -219,7 +224,7 @@ export default function CharitiesPage() {
             resetPage()
           }}
         />
-        <Button icon={<ReloadOutlined />} onClick={() => void query.refetch()} loading={query.isFetching}>
+        <Button icon={<Icon glyph={RefreshCw} />} onClick={() => void query.refetch()} loading={query.isFetching}>
           Làm mới
         </Button>
       </FilterCard>
@@ -397,7 +402,7 @@ function CharityProfileFields() {
             onChange={(event) => void onFileChosen(event)}
           />
           <Button
-            icon={<UploadOutlined />}
+            icon={<Icon glyph={Upload} />}
             loading={uploading}
             onClick={() => fileInput.current?.click()}
           >

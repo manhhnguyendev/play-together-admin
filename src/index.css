@@ -179,11 +179,34 @@ body {
   box-shadow: 0 1px 3px rgba(23, 22, 50, 0.32);
 }
 
-/* AntD's thumb interpolates `width` alongside `transform`, which reflows the whole control on every
-   period change. Keep the slide, drop the resize. */
-.ant-segmented .ant-segmented-thumb.ant-segmented-thumb-motion-appear,
-.ant-segmented .ant-segmented-thumb.ant-segmented-thumb-motion-appear-active {
-  transition: transform var(--ant-motion-duration-slow) var(--ant-motion-ease-in-out);
+/* AntD slides a separate thumb box and stretches its width alongside; mid-flight the thumb is still as
+   wide as the item it left, so it rides over the neighbour's first glyph (seen on "Hôm nay" →
+   "7 ngày qua"). The selected item paints the identical pill, so the thumb is dropped and the pill can
+   never be the wrong width. */
+.pt-hero .ant-segmented-thumb,
+.pt-theme-seg .ant-segmented-thumb {
+  display: none;
+}
+
+/* rc-segmented only adds `-item-selected` once the thumb has settled (it is suppressed while the thumb
+   is shown), so the pill is painted from `-item-selected-text`, which is present for the whole motion.
+   Without this the highlight blinks out for the length of the animation. */
+.pt-hero .ant-segmented-item-selected-text {
+  background: #fff;
+  color: #171632;
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(23, 22, 50, 0.32);
+}
+
+:root[data-theme='dark'] .pt-hero .ant-segmented-item-selected-text {
+  background: #fff;
+  color: #171632;
+}
+
+.pt-theme-seg.ant-segmented .ant-segmented-item-selected-text {
+  background: var(--pt-surface);
+  color: var(--pt-accent);
+  box-shadow: 0 1px 4px rgba(27, 27, 47, 0.18);
 }
 
 .pt-hero-refresh.ant-btn {
@@ -198,14 +221,31 @@ body {
 }
 
 .pt-kpi {
+  position: relative;
+  overflow: hidden;
   border: 1px solid;
-  border-radius: 14px;
+  border-radius: 16px;
   padding: 18px;
   height: 100%;
   display: flex;
   flex-direction: column;
   gap: 14px;
+  box-shadow: 0 1px 2px rgba(27, 27, 47, 0.04);
   transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+/* A single light-filled hairline across the top edge is what separates a lifted card from a flat one. */
+.pt-kpi::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(110, 100, 240, 0.4), transparent);
+  opacity: 0.7;
+}
+
+:root[data-theme='dark'] .pt-kpi::before {
+  background: linear-gradient(90deg, transparent, rgba(188, 179, 255, 0.34), transparent);
 }
 
 .pt-kpi-link {
@@ -217,7 +257,7 @@ body {
 .pt-kpi-link:hover {
   transform: translateY(-2px);
   border-color: rgba(110, 100, 240, 0.45);
-  box-shadow: 0 10px 24px -14px rgba(27, 27, 47, 0.35);
+  box-shadow: 0 16px 32px -18px rgba(27, 27, 47, 0.38);
 }
 
 .pt-kpi-link:focus-visible {
@@ -226,8 +266,10 @@ body {
 }
 
 .pt-kpi-label {
-  font-size: 12.5px;
-  font-weight: 500;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .pt-kpi-value {
@@ -240,9 +282,9 @@ body {
 }
 
 .pt-kpi-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
   display: grid;
   place-items: center;
   font-size: 18px;
@@ -287,10 +329,107 @@ body {
   height: 100%;
 }
 
-.pt-trend-legend {
+/* The period totals sit above the plot so the card answers "how is this period doing" before the
+   cursor ever moves onto a point, and the plot keeps the remaining height. */
+.pt-trend-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.pt-trend-stat {
+  flex: 1 1 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--pt-hairline);
+  background: linear-gradient(160deg, var(--pt-tile-bg, rgba(110, 100, 240, 0.04)), transparent 70%);
+}
+
+.pt-trend-stat-label {
   display: inline-flex;
-  gap: 14px;
-  font-size: 12px;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--pt-text-3);
+}
+
+.pt-trend-stat-value {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--pt-text-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.pt-trend-stat-base {
+  font-size: 11.5px;
+  color: var(--pt-text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.pt-trend-plot {
+  position: relative;
+  flex: 1;
+  min-height: 208px;
+}
+
+/* Direct child only: the empty state reuses this container, and a descendant selector would stretch the
+   empty icon's own <svg> to the full plot box. */
+.pt-trend-plot > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.pt-stack {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  margin-top: 16px;
+}
+
+.pt-stack > .ant-card {
+  flex: 1;
+}
+
+/* Whatever actually grows has to hand its slack to the card body, otherwise the extra height is blank
+   paper under the last line of content. */
+.pt-dash .ant-card > .ant-card-body,
+.pt-stack > .ant-card > .ant-card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.pt-dash .ant-row > .ant-col {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Only the last block in a column absorbs the row's extra height. Stretching every card made the
+   "Trong kỳ" panel grow past its own content and end in blank paper under the period note. */
+.pt-dash .ant-row > .ant-col > .ant-card {
+  flex: 0 0 auto;
+}
+
+.pt-dash .ant-row > .ant-col > :last-child {
+  flex: 1;
+}
+
+.pt-period-card .ant-row {
+  flex: 1;
+}
+
+.pt-period-card .ant-col {
+  display: flex;
 }
 
 .pt-legend-dot {
@@ -363,6 +502,15 @@ body {
 @keyframes pt-fade {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: none; }
+}
+
+/* Lucide glyphs are static SVG, so the refresh button needs the spin AntD used to provide. */
+@keyframes pt-spin {
+  to { transform: rotate(360deg); }
+}
+
+.pt-icon-spin {
+  animation: pt-spin 0.9s linear infinite;
 }
 
 .pt-legend-row {
@@ -444,11 +592,32 @@ body {
   height: 100%;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
+  justify-content: space-between;
+  background: var(--pt-tile-bg, rgba(110, 100, 240, 0.035));
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.pt-tile:hover {
+  transform: translateY(-1px);
+  border-color: rgba(110, 100, 240, 0.28) !important;
+  box-shadow: 0 10px 24px -18px rgba(27, 27, 47, 0.42);
+}
+
+/* One tint for every raised surface inside a card, so a tile and a trend summary never drift apart. */
+:root[data-theme='dark'] {
+  --pt-tile-bg: rgba(110, 100, 240, 0.09);
+}
+
+:root[data-theme='light'] {
+  --pt-tile-bg: rgba(110, 100, 240, 0.035);
 }
 
 .pt-tile-label {
-  font-size: 12.5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .pt-tile-value {
@@ -458,7 +627,69 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.pt-tile-visual {
+  display: flex;
+  align-items: center;
+  min-height: 22px;
+  margin-top: auto;
+}
+
+.pt-tile-visual .pt-meter {
+  flex: 1;
+}
+
+.pt-tile-stars {
+  gap: 3px;
+}
+
+/* Period-over-period chip. Same solved contrast pairs as .pt-status: the colour is the meaning, so it
+   has to clear 4.5:1 against its own tinted ground rather than against the card. */
+.pt-tile-delta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 22px;
+  flex-wrap: wrap;
+}
+
+.pt-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px 2px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--dl-bd);
+  background: var(--dl-bg);
+  color: var(--dl);
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pt-delta[data-tone='good'] { --dl: #157B4B; --dl-bg: rgba(21, 123, 75, 0.1); --dl-bd: rgba(21, 123, 75, 0.26); }
+.pt-delta[data-tone='bad'] { --dl: #C0333A; --dl-bg: rgba(192, 51, 58, 0.1); --dl-bd: rgba(192, 51, 58, 0.26); }
+.pt-delta[data-tone='flat'] { --dl: #5A5F73; --dl-bg: rgba(140, 140, 153, 0.12); --dl-bd: rgba(140, 140, 153, 0.28); }
+
+:root[data-theme='dark'] .pt-delta[data-tone='good'] { --dl: #5CD6A0; --dl-bg: rgba(92, 214, 160, 0.12); --dl-bd: rgba(92, 214, 160, 0.3); }
+:root[data-theme='dark'] .pt-delta[data-tone='bad'] { --dl: #FF7A85; --dl-bg: rgba(255, 122, 133, 0.12); --dl-bd: rgba(255, 122, 133, 0.3); }
+:root[data-theme='dark'] .pt-delta[data-tone='flat'] { --dl: #A6ABC0; --dl-bg: rgba(140, 140, 153, 0.16); --dl-bd: rgba(140, 140, 153, 0.32); }
+
+.pt-skel-chip {
+  width: 104px;
+  height: 20px;
+  border-radius: 999px;
+}
+
 .pt-tile-sub {
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.pt-period-note {
+  display: block;
+  padding-top: 10px;
+  border-top: 1px solid var(--pt-hairline);
   font-size: 12px;
 }
 
@@ -476,6 +707,25 @@ body {
 .pt-queue-row:hover {
   background: rgba(110, 100, 240, 0.08);
   border-color: rgba(110, 100, 240, 0.25);
+}
+
+.pt-queue-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.pt-queue-caret {
+  color: var(--pt-text-3);
+  opacity: 0.6;
+  transition: transform 0.16s ease, opacity 0.16s ease;
+}
+
+.pt-queue-row:hover .pt-queue-caret {
+  transform: translateX(2px);
+  opacity: 1;
 }
 
 .pt-queue-row[data-hot='true'] {
@@ -537,6 +787,17 @@ body {
   background: rgba(110, 100, 240, 0.08);
 }
 
+/* A feed that is the growing card in its column shares the leftover height across its rows instead of
+   ending in blank paper under the last entry. */
+.pt-feed {
+  flex: 1;
+}
+
+.pt-feed > .pt-order-row,
+.pt-feed > .pt-audit-row {
+  flex: 1;
+}
+
 .pt-avatar-initial {
   width: 34px;
   height: 34px;
@@ -568,7 +829,15 @@ body {
     animation: none;
   }
 
-  .pt-kpi-link:hover {
+  /* A spinning refresh glyph is the one animation that still has to say "working" without moving. */
+  .pt-icon-spin {
+    animation: none;
+    opacity: 0.65;
+  }
+
+  .pt-kpi-link:hover,
+  .pt-tile:hover,
+  .pt-queue-row:hover .pt-queue-caret {
     transform: none;
   }
 }
@@ -586,10 +855,6 @@ body {
   .pt-hero .ant-segmented .ant-segmented-item-label {
     padding-inline: 8px;
     font-size: 12px;
-  }
-
-  .pt-trend-legend {
-    display: none;
   }
 
   .pt-queue-clean {
@@ -752,9 +1017,9 @@ ul.pt-nav.ant-menu .anticon {
 }
 
 .pt-nav-icon {
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
   display: inline-grid;
   place-items: center;
   font-size: 13px;
@@ -882,6 +1147,10 @@ ul.pt-nav.ant-menu .anticon {
   padding-inline: 9px;
   min-height: 26px;
   line-height: 26px;
+  /* A 24-unit SVG has no baseline of its own, so the glyph is centred instead of line-heighted. */
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .pt-theme-seg.ant-segmented .ant-segmented-item-selected {

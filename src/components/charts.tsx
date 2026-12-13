@@ -1,10 +1,11 @@
 import { theme } from 'antd'
-import { useCallback, useEffect, useId, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
 import { niceCeiling, type SeriesPoint } from '@/lib/dashboardSeries'
 import { formatMoney, formatNumber } from '@/lib/format'
 import { TableEmpty } from '@/components/TableEmpty'
 
 const CREATED_HUE = '#6E64F0'
+const CREATED_HUE_TOP = '#8F86FF'
 const SETTLED_HUE = '#F4B740'
 
 type Point = [number, number]
@@ -62,11 +63,23 @@ export function Sparkline({
   )
 }
 
-export function TrendChart({ points }: { points: SeriesPoint[] }) {
+export function TrendChart({
+  points,
+  height = 208,
+  emptyAction,
+}: {
+  points: SeriesPoint[]
+  height?: number
+  /** Offered when the period is genuinely empty so the card proposes a next step instead of dead space. */
+  emptyAction?: ReactNode
+}) {
   const { token } = theme.useToken()
   const gradientId = useId().replace(/:/g, '')
+  // Three defs, one id base: the area wash, the violet line, and the pill the line is drawn through.
+  const lineId = `${gradientId}l`
+  const glowId = `${gradientId}g`
   const [hover, setHover] = useState<number | null>(null)
-  const [measured, setMeasured] = useState(760)
+  const [measured, setMeasured] = useState({ width: 760, height })
   const observer = useRef<ResizeObserver | null>(null)
 
   // Fixed pixel height with a measured width: a viewBox-only SVG would grow taller on wide monitors
@@ -78,21 +91,24 @@ export function TrendChart({ points }: { points: SeriesPoint[] }) {
     observer.current?.disconnect()
     observer.current = null
     if (!node || typeof ResizeObserver === 'undefined') return
-    const update = () => setMeasured(Math.max(320, node.clientWidth))
+    const update = () => setMeasured({
+      width: Math.max(220, node.clientWidth),
+      height: Math.max(height, node.clientHeight),
+    })
     update()
     const next = new ResizeObserver(update)
     next.observe(node)
     observer.current = next
-  }, [])
+  }, [height])
 
   useEffect(() => () => observer.current?.disconnect(), [])
 
-  const W = measured
-  const H = 240
-  const L = 36
-  const R = 14
-  const T = 18
-  const B = 30
+  const W = measured.width
+  const H = measured.height
+  const L = 46
+  const R = 20
+  const T = 26
+  const B = 34
   const plotW = W - L - R
   const plotH = H - T - B
   const max = niceCeiling(Math.max(1, ...points.map((p) => Math.max(p.created, p.settled))))
@@ -107,6 +123,7 @@ export function TrendChart({ points }: { points: SeriesPoint[] }) {
   const labelEvery = Math.max(1, Math.ceil(points.length / 8))
   const empty = points.every((p) => p.created === 0 && p.settled === 0)
   const active = hover === null ? null : points[hover]
+  const lastPoint = createdPoints[createdPoints.length - 1]
 
   const onMove = (event: ReactMouseEvent<HTMLDivElement>) => {
     const rect = event.currentTarget.getBoundingClientRect()
@@ -121,8 +138,13 @@ export function TrendChart({ points }: { points: SeriesPoint[] }) {
     // ticks under a sentence that says there is nothing to read. The house empty state replaces the
     // plot at the same height, so switching period does not move the grid.
     return (
-      <div ref={attach} style={{ height: H, display: 'grid', placeItems: 'center' }}>
+      <div
+        ref={attach}
+        className="pt-trend-empty"
+        style={{ minHeight: height, display: 'grid', placeItems: 'center', alignContent: 'center', gap: 12 }}
+      >
         <TableEmpty description="Chưa có đơn thuê nào trong kỳ này" />
+        {emptyAction}
       </div>
     )
   }
@@ -130,30 +152,56 @@ export function TrendChart({ points }: { points: SeriesPoint[] }) {
   return (
     <div
       ref={attach}
-      style={{ position: 'relative' }}
+      className="pt-trend-plot"
       onMouseMove={onMove}
       onMouseLeave={() => setHover(null)}
     >
       <svg
         viewBox={`0 0 ${W} ${H}`}
         preserveAspectRatio="none"
-        style={{ width: '100%', height: H, display: 'block' }}
+        style={{ width: '100%', height: '100%', display: 'block' }}
         role="img"
         aria-label={`Diễn biến đơn thuê: ${formatNumber(points.reduce((sum, p) => sum + p.created, 0))} đơn tạo mới trong kỳ`}
       >
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor={CREATED_HUE} stopOpacity="0.30" />
-            <stop offset="1" stopColor={CREATED_HUE} stopOpacity="0.02" />
+            <stop offset="0.55" stopColor={CREATED_HUE} stopOpacity="0.09" />
+            <stop offset="1" stopColor={CREATED_HUE} stopOpacity="0" />
           </linearGradient>
+          <linearGradient id={lineId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor={CREATED_HUE_TOP} />
+            <stop offset="1" stopColor={CREATED_HUE} />
+          </linearGradient>
+          <filter id={glowId} x="-30%" y="-30%" width="160%" height="160%">
+            <feDropShadow dx="0" dy="3" stdDeviation="5" floodColor={CREATED_HUE} floodOpacity="0.32" />
+          </filter>
         </defs>
         {[0, 1, 2, 3, 4].map((tick) => {
           const value = (max * tick) / 4
           const ty = y(value)
           return (
             <g key={tick}>
-              <line x1={L} x2={W - R} y1={ty} y2={ty} stroke={token.colorBorderSecondary} strokeWidth="1" />
-              <text x={L - 8} y={ty + 4} textAnchor="end" fontSize="11" fill={token.colorTextTertiary}>
+              {/* Only the baseline is a real axis; the rest stay whispers so the data leads. */}
+              <line
+                x1={L}
+                x2={W - R}
+                y1={ty}
+                y2={ty}
+                stroke={tick === 0 ? token.colorBorder : token.colorBorderSecondary}
+                strokeWidth="1"
+                strokeDasharray={tick === 0 ? undefined : '2 6'}
+                opacity={tick === 0 ? 0.9 : 0.85}
+              />
+              <text
+                x={L - 12}
+                y={ty + 4}
+                textAnchor="end"
+                fontSize="11"
+                letterSpacing="0.02em"
+                fill={token.colorTextTertiary}
+                style={{ fontVariantNumeric: 'tabular-nums' }}
+              >
                 {formatNumber(value)}
               </text>
             </g>
@@ -169,7 +217,9 @@ export function TrendChart({ points }: { points: SeriesPoint[] }) {
               y={H - 8}
               textAnchor="middle"
               fontSize="11"
+              letterSpacing="0.02em"
               fill={token.colorTextTertiary}
+              style={{ fontVariantNumeric: 'tabular-nums' }}
             >
               {point.label}
             </text>
@@ -177,21 +227,52 @@ export function TrendChart({ points }: { points: SeriesPoint[] }) {
         )}
         <g className="pt-chart-draw">
           <path d={area} fill={`url(#${gradientId})`} />
-          <path d={createdLine} fill="none" stroke={CREATED_HUE} strokeWidth="2.5" strokeLinecap="round" />
           <path
             d={smoothPath(settledPoints)}
             fill="none"
             stroke={SETTLED_HUE}
             strokeWidth="2"
-            strokeDasharray="5 4"
+            strokeDasharray="5 5"
             strokeLinecap="round"
+            opacity="0.92"
           />
+          <path
+            d={createdLine}
+            fill="none"
+            stroke={`url(#${lineId})`}
+            strokeWidth="2.75"
+            strokeLinecap="round"
+            filter={`url(#${glowId})`}
+          />
+          {lastPoint ? (
+            // A halo behind the live point: the newest day is the one the operator is asked to read.
+            <g>
+              <circle cx={lastPoint[0]} cy={lastPoint[1]} r="9" fill={CREATED_HUE} opacity="0.14" />
+              <circle
+                cx={lastPoint[0]}
+                cy={lastPoint[1]}
+                r="4.5"
+                fill={CREATED_HUE_TOP}
+                stroke={token.colorBgContainer}
+                strokeWidth="2.5"
+              />
+            </g>
+          ) : null}
         </g>
         {hover !== null && active ? (
           <g>
-            <line x1={x(hover)} x2={x(hover)} y1={T} y2={T + plotH} stroke={token.colorBorder} strokeWidth="1" />
-            <circle cx={x(hover)} cy={y(active.created)} r="4.5" fill={CREATED_HUE} stroke={token.colorBgContainer} strokeWidth="2" />
+            <line
+              x1={x(hover)}
+              x2={x(hover)}
+              y1={T - 8}
+              y2={T + plotH}
+              stroke={CREATED_HUE}
+              strokeWidth="1"
+              strokeDasharray="3 3"
+              opacity="0.55"
+            />
             <circle cx={x(hover)} cy={y(active.settled)} r="4" fill={SETTLED_HUE} stroke={token.colorBgContainer} strokeWidth="2" />
+            <circle cx={x(hover)} cy={y(active.created)} r="5" fill={CREATED_HUE_TOP} stroke={token.colorBgContainer} strokeWidth="2.5" />
           </g>
         ) : null}
       </svg>
@@ -263,7 +344,10 @@ export function Donut({
               r={radius}
               fill="none"
               stroke={segment.color}
-              strokeWidth={active === segment.key ? thickness + 5 : thickness}
+              strokeWidth={active === segment.key ? thickness + 4 : thickness}
+              // Rounded ends turn each slice into a pill; a sliver shorter than the cap radius would
+              // blob into a dot, so tiny segments keep square ends.
+              strokeLinecap={dash > 10 ? 'round' : 'butt'}
               strokeDasharray={`${dash} ${circumference - dash}`}
               strokeDashoffset={-offsetOf(index)}
               onMouseEnter={() => setActive(segment.key)}

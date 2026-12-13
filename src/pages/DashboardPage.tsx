@@ -1,16 +1,19 @@
-import {
-  AccountBookOutlined,
-  CheckCircleFilled,
-  InboxOutlined,
-  ProfileOutlined,
-  ReloadOutlined,
-  RightOutlined,
-  StarFilled,
-  TeamOutlined,
-} from '@ant-design/icons'
 import { useQuery, type UseQueryResult } from '@tanstack/react-query'
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  ChevronRight,
+  CircleCheck,
+  ClipboardList,
+  Coins,
+  Inbox,
+  Minus,
+  RefreshCw,
+  Star,
+  Users,
+} from 'lucide-react'
 import { Button, Card, Col, Row, Segmented, Tooltip, Typography, theme } from 'antd'
-import { useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { adminService, opsService } from '@/api/admin'
 import { adminKeys, opsKeys } from '@/api/keys'
@@ -26,6 +29,7 @@ import { canOpenSection, tierOf } from '@/auth/permissions'
 import { useAdminStore } from '@/auth/store'
 import { AnimatedNumber } from '@/components/AnimatedNumber'
 import { Donut, Sparkline, TrendChart } from '@/components/charts'
+import { Icon } from '@/components/Icon'
 import { QueryError } from '@/components/QueryError'
 import { StatusTag } from '@/components/StatusTag'
 import { TableEmpty } from '@/components/TableEmpty'
@@ -50,13 +54,29 @@ const MODERATION_LINKS = [
   { section: '/feedback', to: '/feedback?status=PENDING' },
 ] as const
 
-/** Inclusive lower bound, snapped to local midnight so a day is never cut in half. */
-const periodFrom = (days: number): string => {
+/**
+ * Inclusive lower bound, snapped to local midnight so a day is never cut in half, plus the
+ * equally-long window that ends one millisecond before it. The comparison period is real data from
+ * the same endpoint, never a made-up baseline.
+ */
+const periodBounds = (days: number) => {
   const now = new Date()
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate() - days).toISOString()
+  const from = new Date(now.getFullYear(), now.getMonth(), now.getDate() - days)
+  const span = Math.max(1, now.getTime() - from.getTime())
+  const prevTo = new Date(from.getTime() - 1)
+  return {
+    from: from.toISOString(),
+    to: now.toISOString(),
+    prevFrom: new Date(prevTo.getTime() - span).toISOString(),
+    prevTo: prevTo.toISOString(),
+  }
 }
 
 const SERIES_PAGE_CAP = 10
+
+/** Ratings are the one figure here with decimals, and Vietnamese prose writes them with a comma. */
+const formatRating = (value: number): string =>
+  value.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 export default function DashboardPage() {
   const [period, setPeriod] = useState<Period>('week')
@@ -67,6 +87,9 @@ export default function DashboardPage() {
   const canAudit = canOpenSection(tier, '/audit')
   const canMoney = canOpenSection(tier, '/money')
   const moderationTo = MODERATION_LINKS.find((item) => canOpenSection(tier, item.section))?.to
+  // Recomputed only when the operator changes period: the bounds feed three queries, and a fresh
+  // object on every render would make every one of them look like a new key.
+  const bounds = useMemo(() => periodBounds(days), [days])
 
   const statsQuery = useQuery({
     queryKey: adminKeys.stats,
@@ -75,17 +98,21 @@ export default function DashboardPage() {
   })
   const kpisQuery = useQuery({
     queryKey: [...opsKeys.kpis, { period }],
-    queryFn: () => opsService.kpis({ from: periodFrom(days) }),
+    queryFn: () => opsService.kpis({ from: bounds.from, to: bounds.to }),
+  })
+  const prevKpisQuery = useQuery({
+    queryKey: [...opsKeys.kpis, { period, comparison: 'previous' }],
+    queryFn: () => opsService.kpis({ from: bounds.prevFrom, to: bounds.prevTo }),
   })
   const seriesQuery = useQuery({
     queryKey: [...opsKeys.orders, 'dashboard-series', period],
     enabled: canOrders,
     queryFn: async () => {
-      const first = await opsService.orders({ from: periodFrom(days), sort: 'createdAt', page: 1, pageSize: 100 })
+      const first = await opsService.orders({ from: bounds.from, to: bounds.to, sort: 'createdAt', page: 1, pageSize: 100 })
       const rows: AdminOrderRowDto[] = [...first.items]
       const pages = Math.min(first.meta.totalPages, SERIES_PAGE_CAP)
       for (let page = 2; page <= pages; page += 1) {
-        const next = await opsService.orders({ from: periodFrom(days), sort: 'createdAt', page, pageSize: 100 })
+        const next = await opsService.orders({ from: bounds.from, to: bounds.to, sort: 'createdAt', page, pageSize: 100 })
         rows.push(...next.items)
       }
       return { rows, total: first.meta.total, capped: first.meta.totalPages > SERIES_PAGE_CAP }
@@ -110,6 +137,13 @@ export default function DashboardPage() {
 
   const stats = statsQuery.data
   const kpis = kpisQuery.data
+  const prevKpis = prevKpisQuery.data
+  const periodLabel = PERIODS.find((item) => item.value === period)?.label ?? ''
+  // "Hôm nay" at 00:14 legitimately has no orders. Showing two zeroed stat tiles and a 208px plot
+  // frame around a small icon turns that honest answer into a dead panel, so the quiet period renders
+  // only the empty state plus the next wider period the operator can actually click.
+  const periodQuiet = !kpis || (kpis.orders.created === 0 && kpis.orders.settled === 0)
+  const widerPeriod = PERIODS.find((item) => item.days > days)?.value
   const points = buildOrderSeries(seriesQuery.data?.rows ?? [], days)
   // Every status the order filter offers, not just the ones the API returned: a state with no orders
   // must read as "0 đơn", otherwise the legend looks like it is hiding part of the lifecycle.
@@ -122,7 +156,7 @@ export default function DashboardPage() {
     (stats?.moderation.pendingReports ?? 0) +
     (stats?.moderation.pendingFeedback ?? 0) +
     (stats?.moderation.flaggedRatings ?? 0)
-  const busy = statsQuery.isFetching || kpisQuery.isFetching || seriesQuery.isFetching
+  const busy = statsQuery.isFetching || kpisQuery.isFetching || prevKpisQuery.isFetching || seriesQuery.isFetching
   const updatedAt = statsQuery.dataUpdatedAt
     ? new Date(statsQuery.dataUpdatedAt).toLocaleTimeString('vi-VN')
     : '—'
@@ -130,6 +164,7 @@ export default function DashboardPage() {
   const refresh = () => {
     void statsQuery.refetch()
     void kpisQuery.refetch()
+    void prevKpisQuery.refetch()
     if (canOrders) {
       void seriesQuery.refetch()
       void recentQuery.refetch()
@@ -222,7 +257,7 @@ export default function DashboardPage() {
             />
             <Button
               className="pt-hero-refresh"
-              icon={<ReloadOutlined spin={busy} />}
+              icon={<Icon glyph={RefreshCw} spin={busy} />}
               onClick={refresh}
               aria-label="Làm mới số liệu"
             />
@@ -236,7 +271,7 @@ export default function DashboardPage() {
         <Col xs={24} sm={12} xl={6}>
           <KpiSurface
             loading={statsQuery.isLoading}
-            icon={<TeamOutlined />}
+            icon={<Icon glyph={Users} size={18} />}
             hue="#6E64F0"
             label="Người dùng"
             value={stats?.users.total ?? 0}
@@ -260,7 +295,7 @@ export default function DashboardPage() {
         <Col xs={24} sm={12} xl={6}>
           <KpiSurface
             loading={statsQuery.isLoading}
-            icon={<ProfileOutlined />}
+            icon={<Icon glyph={ClipboardList} size={18} />}
             hue="#4096FF"
             label="Đơn thuê"
             value={stats?.orders.total ?? 0}
@@ -276,7 +311,7 @@ export default function DashboardPage() {
         <Col xs={24} sm={12} xl={6}>
           <KpiSurface
             loading={statsQuery.isLoading}
-            icon={<AccountBookOutlined />}
+            icon={<Icon glyph={Coins} size={18} />}
             hue="#F4B740"
             label="Dòng tiền"
             value={(stats?.money.escrowHeld ?? 0) + (kpis?.queue.pendingCredits ?? 0)}
@@ -308,7 +343,7 @@ export default function DashboardPage() {
         <Col xs={24} sm={12} xl={6}>
           <KpiSurface
             loading={statsQuery.isLoading}
-            icon={<InboxOutlined />}
+            icon={<Icon glyph={Inbox} size={18} />}
             hue="#FF85C0"
             label="Hàng chờ kiểm duyệt"
             value={queueTotal}
@@ -317,7 +352,7 @@ export default function DashboardPage() {
           >
             {queueTotal === 0 && !statsQuery.isLoading ? (
               <span style={{ color: token.colorSuccess, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <CheckCircleFilled /> Hàng chờ trống, không việc tồn
+                <Icon glyph={CircleCheck} size={15} /> Không còn việc chờ xử lý
               </span>
             ) : (
               <span style={{ color: token.colorTextSecondary }}>
@@ -335,25 +370,44 @@ export default function DashboardPage() {
         {canOrders ? (
           <Col xs={24} xl={16}>
             <Card
-              className="pt-card"
+              className="pt-card pt-trend-card"
               style={{ height: '100%' }}
               title="Diễn biến đơn thuê"
-              extra={
-                // The legend names two lines; when the period has no orders neither is drawn, so the
-                // key disappears with them instead of describing an empty box.
-                points.some((point) => point.created > 0 || point.settled > 0) ? (
-                  <span className="pt-trend-legend" style={{ color: token.colorTextSecondary }}>
-                    <span><i className="pt-legend-dot" style={{ background: '#6E64F0', marginRight: 6 }} />Tạo mới</span>
-                    <span><i className="pt-legend-dot" style={{ background: '#F4B740', marginRight: 6 }} />Hoàn thành</span>
-                  </span>
-                ) : null
-              }
+              extra={<span className="pt-status" data-tone="default">{days === 0 ? 'Theo giờ' : 'Theo ngày'}</span>}
+              styles={{ body: { gap: 12 } }}
             >
               <QueryError error={seriesQuery.error} />
+              {kpisQuery.isLoading || !periodQuiet ? (
+                <div className="pt-trend-head">
+                  <TrendStat
+                    label="Đơn tạo mới"
+                    hue="#6E64F0"
+                    value={kpis?.orders.created}
+                    previous={prevKpis?.orders.created}
+                    loading={kpisQuery.isLoading || prevKpisQuery.isLoading}
+                  />
+                  <TrendStat
+                    label="Hoàn thành"
+                    hue="#F4B740"
+                    value={kpis?.orders.settled}
+                    previous={prevKpis?.orders.settled}
+                    loading={kpisQuery.isLoading || prevKpisQuery.isLoading}
+                  />
+                </div>
+              ) : null}
               {seriesQuery.isLoading ? (
-                <div className="pt-skel" style={{ height: 240, width: '100%' }} />
+                <div className="pt-skel" style={{ flex: 1, minHeight: 208, width: '100%' }} />
               ) : (
-                <TrendChart points={points} />
+                <TrendChart
+                  points={points}
+                  emptyAction={
+                    periodQuiet && widerPeriod ? (
+                      <Button size="small" onClick={() => setPeriod(widerPeriod)}>
+                        Diễn biến {PERIODS.find((item) => item.value === widerPeriod)?.label.toLowerCase()}
+                      </Button>
+                    ) : undefined
+                  }
+                />
               )}
               {seriesQuery.data?.capped ? (
                 <Typography.Text type="secondary" style={{ fontSize: 12 }}>
@@ -428,9 +482,15 @@ export default function DashboardPage() {
 
       <Row gutter={[16, 16]} className="pt-rise" style={{ marginTop: 16, animationDelay: '210ms' }}>
         <Col xs={24} xl={16}>
-          <PeriodCard kpis={kpis} periodLabel={PERIODS.find((item) => item.value === period)?.label ?? ''} error={kpisQuery.error} />
+          <PeriodCard
+            kpis={kpis}
+            previous={prevKpis}
+            periodLabel={periodLabel}
+            loading={kpisQuery.isLoading || prevKpisQuery.isLoading}
+            error={kpisQuery.error}
+          />
           {canOrders ? (
-            <div style={{ marginTop: 16 }}>
+            <div className="pt-stack">
               <RecentOrdersCard query={recentQuery} />
             </div>
           ) : null}
@@ -442,7 +502,7 @@ export default function DashboardPage() {
             extra={
               queueTotal === 0 && !statsQuery.isLoading ? (
                 <span className="pt-status pt-queue-clean" data-tone="green">
-                  <CheckCircleFilled /> Hàng chờ trống
+                  <Icon glyph={CircleCheck} size={13} /> Không còn việc chờ
                 </span>
               ) : null
             }
@@ -455,7 +515,7 @@ export default function DashboardPage() {
                   className="pt-queue-row"
                   data-hot={item.count > 0 ? 'true' : 'false'}
                 >
-                  <i className="pt-legend-dot" style={{ background: item.hue }} />
+                  <span className="pt-queue-dot" style={{ background: item.hue }} />
                   <span style={{ minWidth: 0, flex: 1 }}>
                     <span className="pt-queue-label">{item.label}</span>
                     {item.sub ? (
@@ -463,7 +523,7 @@ export default function DashboardPage() {
                     ) : null}
                   </span>
                   <span className="pt-queue-count">{formatNumber(item.count)}</span>
-                  <RightOutlined style={{ fontSize: 10, color: token.colorTextTertiary }} />
+                  <Icon glyph={ChevronRight} size={14} strokeWidth={2} className="pt-queue-caret" />
                 </Link>
               ))}
               {queueItems.length === 0 ? (
@@ -471,7 +531,7 @@ export default function DashboardPage() {
               ) : null}
             </div>
           </Card>
-          <div style={{ marginTop: 16 }}>
+          <div className="pt-stack">
             {canAudit ? <AuditFeedCard query={auditQuery} /> : <PendingPayoutsCard stats={stats} kpis={kpis} />}
           </div>
         </Col>
@@ -482,74 +542,137 @@ export default function DashboardPage() {
 
 function PeriodCard({
   kpis,
+  previous,
   periodLabel,
+  loading,
   error,
 }: {
   kpis: AdminKpisDto | undefined
+  previous: AdminKpisDto | undefined
   periodLabel: string
+  loading: boolean
   error: Error | null
 }) {
   const { token } = theme.useToken()
   const feeBase = (kpis?.money.playerPayouts ?? 0) + (kpis?.money.platformFees ?? 0)
   const refundBase = (kpis?.money.playerPayouts ?? 0) + (kpis?.money.refunds ?? 0)
+  const tileBorder = { borderColor: token.colorBorderSecondary }
+  // Without this a tile holds its `?? 0` fallback for the length of the request and reads as a real
+  // zero rather than as data that has not landed yet.
+  const tileValue = (node: ReactNode) =>
+    loading ? <span className="pt-skel" style={{ width: 78, height: 22 }} /> : node
   return (
-    <Card className="pt-card" title="Trong kỳ" extra={<span className="pt-status" data-tone="purple">{periodLabel}</span>}>
+    <Card
+      className="pt-card pt-period-card"
+      title="Trong kỳ"
+      extra={<span className="pt-status" data-tone="purple">{periodLabel}</span>}
+      styles={{ body: { display: 'flex', flexDirection: 'column', gap: 14 } }}
+    >
       <QueryError error={error} />
       <Row gutter={[12, 12]}>
-        <Col xs={12} md={6}>
-          <div className="pt-tile" style={{ borderColor: token.colorBorderSecondary }}>
+        <Col xs={24} sm={12} xxl={6}>
+          <div className="pt-tile" style={tileBorder}>
             <span className="pt-tile-label" style={{ color: token.colorTextSecondary }}>Đơn tạo mới</span>
             <span className="pt-tile-value" style={{ color: token.colorText }}>
-              <AnimatedNumber value={kpis?.orders.created ?? 0} format={formatNumber} />
+              {tileValue(<AnimatedNumber value={kpis?.orders.created ?? 0} format={formatNumber} />)}
             </span>
-            <Meter value={kpis?.orders.endedEarlyRateBps ?? 0} max={10_000} color="#FF7A45" />
+            <div className="pt-tile-delta">
+              <DeltaChip
+                current={kpis?.orders.created}
+                previous={previous?.orders.created}
+                loading={loading}
+                bounds={previous}
+              />
+            </div>
+            <div className="pt-tile-visual">
+              <Meter value={kpis?.orders.endedEarlyRateBps ?? 0} max={10_000} color="#FF7A45" />
+            </div>
             <span className="pt-tile-sub" style={{ color: token.colorTextTertiary }}>
-              {formatNumber(kpis?.orders.settled ?? 0)} hoàn tất · {formatBasisPoints(kpis?.orders.endedEarlyRateBps ?? 0)} kết thúc sớm
+              {formatNumber(kpis?.orders.settled ?? 0)} hoàn tất ·{' '}
+              {formatBasisPoints(kpis?.orders.endedEarlyRateBps ?? 0)} kết thúc sớm
             </span>
           </div>
         </Col>
-        <Col xs={12} md={6}>
-          <div className="pt-tile" style={{ borderColor: token.colorBorderSecondary }}>
+        <Col xs={24} sm={12} xxl={6}>
+          <div className="pt-tile" style={tileBorder}>
             <span className="pt-tile-label" style={{ color: token.colorTextSecondary }}>Trả cho người chơi</span>
             <span className="pt-tile-value" style={{ color: token.colorText }}>
-              <AnimatedNumber value={kpis?.money.playerPayouts ?? 0} format={formatMoney} />
+              {tileValue(<AnimatedNumber value={kpis?.money.playerPayouts ?? 0} format={formatMoney} />)}
             </span>
-            <Meter value={kpis?.money.platformFees ?? 0} max={feeBase} color="#6E64F0" />
+            <div className="pt-tile-delta">
+              <DeltaChip
+                current={kpis?.money.playerPayouts}
+                previous={previous?.money.playerPayouts}
+                money
+                loading={loading}
+                bounds={previous}
+              />
+            </div>
+            <div className="pt-tile-visual">
+              <Meter value={kpis?.money.platformFees ?? 0} max={feeBase} color="#6E64F0" />
+            </div>
             <span className="pt-tile-sub" style={{ color: token.colorTextTertiary }}>
               Phí nền tảng {formatMoney(kpis?.money.platformFees ?? 0)}
             </span>
           </div>
         </Col>
-        <Col xs={12} md={6}>
-          <div className="pt-tile" style={{ borderColor: token.colorBorderSecondary }}>
+        <Col xs={24} sm={12} xxl={6}>
+          <div className="pt-tile" style={tileBorder}>
             <span className="pt-tile-label" style={{ color: token.colorTextSecondary }}>Hoàn cho người thuê</span>
             <span className="pt-tile-value" style={{ color: token.colorText }}>
-              <AnimatedNumber value={kpis?.money.refunds ?? 0} format={formatMoney} />
+              {tileValue(<AnimatedNumber value={kpis?.money.refunds ?? 0} format={formatMoney} />)}
             </span>
-            <Meter value={kpis?.money.refunds ?? 0} max={refundBase} color="#F4B740" />
+            <div className="pt-tile-delta">
+              <DeltaChip
+                current={kpis?.money.refunds}
+                previous={previous?.money.refunds}
+                money
+                goodWhenUp={false}
+                loading={loading}
+                bounds={previous}
+              />
+            </div>
+            <div className="pt-tile-visual">
+              <Meter value={kpis?.money.refunds ?? 0} max={refundBase} color="#F4B740" />
+            </div>
             <span className="pt-tile-sub" style={{ color: token.colorTextTertiary }}>
               Nạp thành công {formatMoney(kpis?.money.depositsSucceeded ?? 0)}
             </span>
           </div>
         </Col>
-        <Col xs={12} md={6}>
-          <div className="pt-tile" style={{ borderColor: token.colorBorderSecondary }}>
+        <Col xs={24} sm={12} xxl={6}>
+          <div className="pt-tile" style={tileBorder}>
             <span className="pt-tile-label" style={{ color: token.colorTextSecondary }}>Đánh giá trung bình</span>
             <span className="pt-tile-value" style={{ color: token.colorText }}>
-              {kpis?.people.averageRating == null ? '—' : kpis.people.averageRating.toFixed(2)}
+              {tileValue(
+                kpis?.people.averageRating == null ? '—' : formatRating(kpis.people.averageRating),
+              )}
             </span>
-            <span style={{ display: 'inline-flex', gap: 3, color: 'var(--pt-star)', fontSize: 14 }}>
+            <div className="pt-tile-delta">
+              <DeltaChip
+                current={kpis?.people.averageRating}
+                previous={previous?.people.averageRating}
+                rating
+                loading={loading}
+                bounds={previous}
+              />
+            </div>
+            <span className="pt-tile-visual pt-tile-stars" style={{ color: 'var(--pt-star)' }}>
               {[0, 1, 2, 3, 4].map((index) => (
-                <StarFilled
+                <Icon
                   key={index}
+                  glyph={Star}
+                  size={13}
+                  strokeWidth={1.5}
                   style={{
+                    fill: 'currentColor',
                     opacity:
                       kpis?.people.averageRating == null
                         ? 0.18
                         : index < Math.floor(kpis.people.averageRating)
                           ? 1
                           : index < kpis.people.averageRating
-                            ? 0.5
+                            ? 0.55
                             : 0.18,
                   }}
                 />
@@ -563,12 +686,155 @@ function PeriodCard({
         </Col>
       </Row>
       {kpis ? (
-        <Typography.Paragraph type="secondary" style={{ marginTop: 12, marginBottom: 0, fontSize: 12 }}>
+        <Typography.Text className="pt-period-note" type="secondary">
           Tính từ {new Date(kpis.from).toLocaleString('vi-VN')} đến {new Date(kpis.to).toLocaleString('vi-VN')}.
-        </Typography.Paragraph>
+          {previous ? (
+            <> Kỳ trước so sánh: từ {new Date(previous.from).toLocaleString('vi-VN')} đến{' '}
+            {new Date(previous.to).toLocaleString('vi-VN')}.</>
+          ) : null}
+        </Typography.Text>
       ) : null}
     </Card>
   )
+}
+
+/**
+ * The two numbers the trend line actually plots, so the card is readable before the cursor moves.
+ * The percentage verdict lives on the "Trong kỳ" tiles; repeating it here would only duplicate them,
+ * so this shows the raw previous-window baseline that the tiles never print.
+ */
+function TrendStat({
+  label,
+  hue,
+  value,
+  previous,
+  loading,
+}: {
+  label: string
+  hue: string
+  value: number | undefined
+  previous: number | undefined
+  loading: boolean
+}) {
+  return (
+    <div className="pt-trend-stat">
+      <span className="pt-trend-stat-label">
+        <i className="pt-legend-dot" style={{ background: hue }} />
+        {label}
+      </span>
+      <span className="pt-trend-stat-value">
+        {loading ? <span className="pt-skel" style={{ width: 64, height: 26 }} /> : <AnimatedNumber value={value ?? 0} format={formatNumber} />}
+      </span>
+      <span className="pt-trend-stat-base">
+        {previous == null
+          ? 'Kỳ trước chưa có dữ liệu'
+          : `Kỳ trước: ${formatNumber(previous)}`}
+      </span>
+    </div>
+  )
+}
+
+/**
+ * Change against the equally-long window that ended just before this one. Both numbers come from the
+ * same KPI endpoint, so a period with no history says so instead of inventing a baseline.
+ */
+function DeltaChip({
+  current,
+  previous,
+  money = false,
+  rating = false,
+  goodWhenUp = true,
+  loading,
+  bounds,
+}: {
+  current: number | null | undefined
+  previous: number | null | undefined
+  money?: boolean
+  rating?: boolean
+  goodWhenUp?: boolean
+  loading: boolean
+  bounds: AdminKpisDto | undefined
+}) {
+  if (loading) return <span className="pt-skel pt-skel-chip" />
+  // `averageRating` is null when nobody rated in the window. That is an answer, not a missing one, so it
+  // must not keep the chip shimmering as if the request were still running.
+  if (current == null) {
+    return (
+      <span className="pt-delta" data-tone="flat">
+        <Icon glyph={Minus} size={12} strokeWidth={2} /> Chưa có đánh giá trong kỳ
+      </span>
+    )
+  }
+  const shown = money ? formatMoney(current) : rating ? formatRating(current) : formatNumber(current)
+  if (previous == null) {
+    return (
+      <span className="pt-delta" data-tone="flat">
+        <Icon glyph={Minus} size={12} strokeWidth={2} /> Kỳ trước chưa có dữ liệu
+      </span>
+    )
+  }
+  const diff = current - previous
+  if (rating) {
+    const step = Number(diff.toFixed(2))
+    if (step === 0) {
+      return (
+        <span className="pt-delta" data-tone="flat">
+          <Icon glyph={Minus} size={12} strokeWidth={2} /> Giữ nguyên {shown} điểm
+        </span>
+      )
+    }
+    const favorable = step > 0
+    return (
+      <Tooltip title={comparisonHint(bounds)}>
+        <span className="pt-delta" data-tone={favorable === goodWhenUp ? 'good' : 'bad'}>
+          <Icon glyph={favorable ? ArrowUpRight : ArrowDownRight} size={12} strokeWidth={2} />
+          {favorable ? '+' : '−'}
+          {formatRating(Math.abs(step))} điểm
+        </span>
+      </Tooltip>
+    )
+  }
+  if (previous === 0) {
+    if (current === 0) {
+      return (
+        <span className="pt-delta" data-tone="flat">
+          <Icon glyph={Minus} size={12} strokeWidth={2} /> Không phát sinh trong kỳ
+        </span>
+      )
+    }
+    return (
+      <Tooltip title={comparisonHint(bounds)}>
+        <span className="pt-delta" data-tone={goodWhenUp ? 'good' : 'bad'}>
+          <Icon glyph={ArrowUpRight} size={12} strokeWidth={2} /> Kỳ trước chưa có ({shown})
+        </span>
+      </Tooltip>
+    )
+  }
+  const percent = (diff / previous) * 100
+  if (Math.abs(percent) < 0.5) {
+    return (
+      <span className="pt-delta" data-tone="flat">
+        <Icon glyph={Minus} size={12} strokeWidth={2} /> Gần như không đổi
+      </span>
+    )
+  }
+  const up = percent > 0
+  return (
+    <Tooltip title={comparisonHint(bounds)}>
+      <span className="pt-delta" data-tone={up === goodWhenUp ? 'good' : 'bad'}>
+        <Icon glyph={up ? ArrowUpRight : ArrowDownRight} size={12} strokeWidth={2} />
+        {up ? '+' : '−'}
+        {formatNumber(Math.abs(Math.round(percent)))}% so với kỳ trước
+      </span>
+    </Tooltip>
+  )
+}
+
+function comparisonHint(bounds: AdminKpisDto | undefined): string {
+  if (!bounds) return 'So với kỳ liền trước, độ dài bằng đúng kỳ đang xem.'
+  return `Kỳ trước: từ ${new Date(bounds.from).toLocaleString('vi-VN')} đến ${new Date(
+    bounds.to,
+  ).toLocaleString('vi-VN')}`
 }
 
 function RecentOrdersCard({ query }: { query: UseQueryResult<AdminOrderPage, Error> }) {
@@ -581,7 +847,7 @@ function RecentOrdersCard({ query }: { query: UseQueryResult<AdminOrderPage, Err
       ) : (query.data?.items.length ?? 0) === 0 ? (
         <TableEmpty description="Chưa có đơn thuê nào" />
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
+        <div className="pt-feed" style={{ display: 'flex', flexDirection: 'column' }}>
           {query.data?.items.map((order) => (
             <Link key={order.id} to={`/orders/${order.id}`} className="pt-order-row">
               <span className="pt-avatar-initial">{order.hirer.name.slice(0, 1)}</span>
@@ -615,7 +881,7 @@ function AuditFeedCard({ query }: { query: UseQueryResult<AdminAuditLogPage, Err
       ) : (query.data?.items.length ?? 0) === 0 ? (
         <TableEmpty description="Chưa có thao tác quản trị nào" />
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <div className="pt-feed" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {query.data?.items.map((entry) => {
             const actor = entry.admin?.name ?? 'Tài khoản đã xoá'
             const action = labelOf(AUDIT_ACTION_LABELS, entry.action)
@@ -725,7 +991,12 @@ function KpiSurface({
             {loading ? <span className="pt-skel" style={{ width: 96, height: 30 }} /> : <AnimatedNumber value={value} format={format} />}
           </div>
         </div>
-        <div className="pt-kpi-icon" style={{ background: `${hue}1F`, color: hue }}>{icon}</div>
+        <div
+          className="pt-kpi-icon"
+          style={{ background: `linear-gradient(150deg, ${hue}33, ${hue}0D)`, color: hue, boxShadow: `inset 0 0 0 1px ${hue}2E` }}
+        >
+          {icon}
+        </div>
       </div>
       <div className="pt-kpi-foot">{children}</div>
     </>

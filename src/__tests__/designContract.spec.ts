@@ -45,6 +45,20 @@ const tones = [...css.matchAll(TONE_LINE)].map((m) => {
   }
 })
 
+// Period-over-period chips carry meaning by colour alone, so they inherit the same floor as the
+// status pills.
+const DELTA_LINE =
+  /^(.*?)\.pt-delta\[data-tone='([a-z]+)'\] \{ --dl: (#[0-9a-fA-F]{6}); --dl-bg: rgba\((\d+), (\d+), (\d+), ([\d.]+)\);/gm
+
+const deltas = [...css.matchAll(DELTA_LINE)].map((m) => {
+  const dark = m[1].includes("data-theme='dark'")
+  return {
+    name: `${dark ? 'dark' : 'light'}/${m[2]}`,
+    text: toRgb(m[3]),
+    ground: over([Number(m[4]), Number(m[5]), Number(m[6])], Number(m[7]), dark ? DARK_CARD : LIGHT_CARD),
+  }
+})
+
 describe('palette contrast floor', () => {
   it('reads every status tone from both themes', () => {
     expect(tones).toHaveLength(18)
@@ -71,7 +85,53 @@ describe('palette contrast floor', () => {
   )
 })
 
+describe('period delta contrast floor', () => {
+  it('reads every delta tone from both themes', () => {
+    expect(deltas).toHaveLength(6)
+    expect(new Set(deltas.map((t) => t.name))).toEqual(
+      new Set(['light/good', 'light/bad', 'light/flat', 'dark/good', 'dark/bad', 'dark/flat']),
+    )
+  })
+
+  it.each(deltas.map((t) => [t.name, t] as const))('%s chip label clears the floor on its own tint', (_name, t) => {
+    expect(ratio(t.text, t.ground)).toBeGreaterThanOrEqual(FLOOR)
+  })
+})
+
+describe('icon family', () => {
+  // Read through Vite rather than node:fs so the app tsconfig keeps its browser-only `types` list.
+  const sources = import.meta.glob<string>('../**/*.tsx', {
+    query: '?raw',
+    import: 'default',
+    eager: true,
+  })
+  const names = Object.keys(sources)
+
+  it('scans the whole component tree', () => {
+    expect(names.length).toBeGreaterThan(20)
+  })
+
+  it('leaves no AntD icon glyphs behind', () => {
+    const offenders = names.filter((n) => sources[n].includes('@ant-design/icons'))
+    expect(offenders).toEqual([])
+  })
+
+  // A raw <Users /> at each call site would re-pick size and weight per screen, which is how the
+  // console ended up with three optical weights before.
+  it('draws Lucide glyphs through the shared shell only', () => {
+    const offenders = names
+      .filter((n) => n !== '../components/Icon.tsx')
+      .filter((n) => sources[n].includes("from 'lucide-react'") && !sources[n].includes('@/components/Icon'))
+    expect(offenders).toEqual([])
+  })
+})
+
 describe('motion contract', () => {
+  it('stops the refresh glyph under reduced motion', () => {
+    const block = css.match(/@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\n\}/)?.[0] ?? ''
+    expect(block).toMatch(/\.pt-icon-spin\s*\{[^}]*animation:\s*none/)
+  })
+
   it.each(['light', 'dark'] as const)('%s ships no overshoot easing', (mode) => {
     for (const name of ['motionEaseOutBack', 'motionEaseInBack'] as const) {
       const points = tokenOf(mode, name).match(/-?[\d.]+/g)!.map(Number)

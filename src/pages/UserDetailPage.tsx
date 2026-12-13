@@ -1,4 +1,7 @@
-import { ArrowLeftOutlined } from '@ant-design/icons'
+import {
+  ArrowLeft,
+} from 'lucide-react'
+import { Icon } from '@/components/Icon'
 import { useQuery } from '@tanstack/react-query'
 import { Alert, Button, Card, Descriptions, Progress, Space, Table, Tag, Typography, theme } from 'antd'
 import type { TableProps } from 'antd'
@@ -335,7 +338,7 @@ function BackToUsers() {
 
   return (
     <Link to="/users">
-      <Button icon={<ArrowLeftOutlined />}>Danh sách tài khoản</Button>
+      <Button icon={<Icon glyph={ArrowLeft} />}>Danh sách tài khoản</Button>
     </Link>
   )
 }

@@ -1,4 +1,7 @@
-import { ReloadOutlined } from '@ant-design/icons'
+import {
+  RefreshCw,
+} from 'lucide-react'
+import { Icon } from '@/components/Icon'
 import { Button, Descriptions, Select, Space, Table, Tag, Typography } from 'antd'
 import type { TableProps } from 'antd'
 import { opsService } from '@/api/admin'
@@ -106,7 +109,7 @@ export default function AuditLogPage() {
         {filters.adminId ? (
           <Typography.Text type="secondary">Đang lọc theo một người thao tác</Typography.Text>
         ) : null}
-        <Button icon={<ReloadOutlined />} onClick={() => void query.refetch()} loading={query.isFetching}>
+        <Button icon={<Icon glyph={RefreshCw} />} onClick={() => void query.refetch()} loading={query.isFetching}>
           Làm mới
         </Button>
         <Button type="text" onClick={clearFilters}>

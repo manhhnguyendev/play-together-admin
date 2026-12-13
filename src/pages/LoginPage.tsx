@@ -1,10 +1,11 @@
 import {
-  AccountBookOutlined,
-  AuditOutlined,
-  LockOutlined,
-  MailOutlined,
-  ProfileOutlined,
-} from '@ant-design/icons'
+  ClipboardList,
+  Lock,
+  Mail,
+  ScrollText,
+  ShieldCheck,
+} from 'lucide-react'
+import { Icon } from '@/components/Icon'
 import { Alert, App, Button, Card, Form, Input, Typography } from 'antd'
 import { useState } from 'react'
 import { Navigate } from 'react-router-dom'
@@ -18,9 +19,9 @@ interface LoginForm {
 }
 
 const POINTS = [
-  { icon: <ProfileOutlined />, text: 'Đơn thuê, đối soát và hoàn tiền trong một hàng chờ' },
-  { icon: <AccountBookOutlined />, text: 'Sổ tiền ký quỹ, chi trả và quyên góp theo thời gian thực' },
-  { icon: <AuditOutlined />, text: 'Mọi thao tác quản trị đều để lại nhật ký có lý do' },
+  { icon: <Icon glyph={ClipboardList} />, text: 'Đơn thuê, đối soát và hoàn tiền trong một hàng chờ' },
+  { icon: <Icon glyph={ScrollText} />, text: 'Sổ tiền ký quỹ, chi trả và quyên góp theo thời gian thực' },
+  { icon: <Icon glyph={ShieldCheck} />, text: 'Mọi thao tác quản trị đều để lại nhật ký có lý do' },
 ]
 
 export default function LoginPage() {
@@ -90,14 +91,14 @@ export default function LoginPage() {
               label="Email"
               rules={[{ required: true, message: 'Nhập email quản trị' }]}
             >
-              <Input prefix={<MailOutlined />} placeholder="Email quản trị của bạn" autoComplete="username" />
+              <Input prefix={<Icon glyph={Mail} />} placeholder="Email quản trị của bạn" autoComplete="username" />
             </Form.Item>
             <Form.Item
               name="password"
               label="Mật khẩu"
               rules={[{ required: true, message: 'Nhập mật khẩu' }]}
             >
-              <Input.Password prefix={<LockOutlined />} placeholder="••••••••" autoComplete="current-password" />
+              <Input.Password prefix={<Icon glyph={Lock} />} placeholder="••••••••" autoComplete="current-password" />
             </Form.Item>
             <Button type="primary" htmlType="submit" block loading={submitting}>
               Đăng nhập

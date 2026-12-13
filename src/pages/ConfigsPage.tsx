@@ -1,4 +1,9 @@
-import { EditOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons'
+import {
+  Pencil,
+  Plus,
+  RefreshCw,
+} from 'lucide-react'
+import { Icon } from '@/components/Icon'
 import { useQuery } from '@tanstack/react-query'
 import {
   Button,
@@ -137,7 +142,7 @@ export default function ConfigsPage() {
           <Space>
             <Button
               size="small"
-              icon={<EditOutlined />}
+              icon={<Icon glyph={Pencil} />}
               onClick={() => {
                 setEditing(row)
               }}
@@ -152,7 +157,7 @@ export default function ConfigsPage() {
             </Button>
           </Space>
         ) : (
-          <Button size="small" icon={<PlusOutlined />} onClick={() => startCreate(row)}>
+          <Button size="small" icon={<Icon glyph={Plus} />} onClick={() => startCreate(row)}>
             Tạo bản ghi
           </Button>
         ),
@@ -167,7 +172,7 @@ export default function ConfigsPage() {
         extra={
           <Button
             type="primary"
-            icon={<PlusOutlined />}
+            icon={<Icon glyph={Plus} />}
             onClick={() => startCreate()}
           >
             Thêm cấu hình
@@ -178,7 +183,7 @@ export default function ConfigsPage() {
       <QueryError error={query.error} />
 
       <FilterCard>
-        <Button icon={<ReloadOutlined />} onClick={() => void query.refetch()} loading={query.isFetching}>
+        <Button icon={<Icon glyph={RefreshCw} />} onClick={() => void query.refetch()} loading={query.isFetching}>
           Làm mới
         </Button>
         <Typography.Text type="secondary">

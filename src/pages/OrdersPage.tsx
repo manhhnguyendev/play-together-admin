@@ -1,4 +1,7 @@
-import { ReloadOutlined } from '@ant-design/icons'
+import {
+  RefreshCw,
+} from 'lucide-react'
+import { Icon } from '@/components/Icon'
 import { Alert, Button, Input, Select, Space, Table, Tag, Typography } from 'antd'
 import type { TableProps } from 'antd'
 import { useState } from 'react'
@@ -199,7 +202,7 @@ export default function OrdersPage() {
           onChange={(range) => setFilters(range)}
         />
         <Button
-          icon={<ReloadOutlined />}
+          icon={<Icon glyph={RefreshCw} />}
           onClick={() => void query.refetch()}
           loading={query.isFetching}
         >

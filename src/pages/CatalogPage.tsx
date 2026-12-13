@@ -1,4 +1,10 @@
-import { DeleteOutlined, EditOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons'
+import {
+  Pencil,
+  Plus,
+  RefreshCw,
+  Trash2,
+} from 'lucide-react'
+import { Icon } from '@/components/Icon'
 import { useQuery } from '@tanstack/react-query'
 import {
   Button,
@@ -160,7 +166,7 @@ function GamesTab() {
       width: 190,
       render: (_, row) => (
         <Space>
-          <Button size="small" icon={<EditOutlined />} onClick={() => openEdit(row)}>
+          <Button size="small" icon={<Icon glyph={Pencil} />} onClick={() => openEdit(row)}>
             Sửa
           </Button>
           <Button size="small" onClick={() => setRankTarget(row)}>
@@ -174,7 +180,7 @@ function GamesTab() {
             okButtonProps={{ danger: true }}
             onConfirm={() => deleteMutation.mutate(row.id)}
           >
-            <Button size="small" danger icon={<DeleteOutlined />} />
+            <Button size="small" danger icon={<Icon glyph={Trash2} />} />
           </Popconfirm>
         </Space>
       ),
@@ -205,10 +211,10 @@ function GamesTab() {
             resetPage()
           }}
         />
-        <Button icon={<ReloadOutlined />} onClick={() => void query.refetch()} loading={query.isFetching}>
+        <Button icon={<Icon glyph={RefreshCw} />} onClick={() => void query.refetch()} loading={query.isFetching}>
           Làm mới
         </Button>
-        <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
+        <Button type="primary" icon={<Icon glyph={Plus} />} onClick={openCreate}>
           Thêm game
         </Button>
       </FilterCard>
@@ -341,7 +347,7 @@ function RanksPanel({ gameId }: { gameId: string }) {
             <Button
               type="primary"
               htmlType="submit"
-              icon={editing ? <EditOutlined /> : <PlusOutlined />}
+              icon={editing ? <Icon glyph={Pencil} /> : <Icon glyph={Plus} />}
               loading={saveMutation.isPending}
             >
               {editing ? 'Lưu' : 'Thêm'}
@@ -380,7 +386,7 @@ function RanksPanel({ gameId }: { gameId: string }) {
               <Space>
                 <Button
                   size="small"
-                  icon={<EditOutlined />}
+                  icon={<Icon glyph={Pencil} />}
                   onClick={() => {
                     setEditing(row)
                     form.setFieldsValue({ no: row.no, name: row.name })
@@ -393,7 +399,7 @@ function RanksPanel({ gameId }: { gameId: string }) {
                   okButtonProps={{ danger: true }}
                   onConfirm={() => deleteMutation.mutate(row.id)}
                 >
-                  <Button size="small" danger icon={<DeleteOutlined />} />
+                  <Button size="small" danger icon={<Icon glyph={Trash2} />} />
                 </Popconfirm>
               </Space>
             ),
@@ -466,7 +472,7 @@ function GameTypesTab() {
         <Space>
           <Button
             size="small"
-            icon={<EditOutlined />}
+            icon={<Icon glyph={Pencil} />}
             onClick={() => {
               setEditing(row)
               setModalOpen(true)
@@ -479,7 +485,7 @@ function GameTypesTab() {
             okButtonProps={{ danger: true }}
             onConfirm={() => deleteMutation.mutate(row.id)}
           >
-            <Button size="small" danger icon={<DeleteOutlined />} />
+            <Button size="small" danger icon={<Icon glyph={Trash2} />} />
           </Popconfirm>
         </Space>
       ),
@@ -498,12 +504,12 @@ function GameTypesTab() {
             resetPage()
           }}
         />
-        <Button icon={<ReloadOutlined />} onClick={() => void query.refetch()} loading={query.isFetching}>
+        <Button icon={<Icon glyph={RefreshCw} />} onClick={() => void query.refetch()} loading={query.isFetching}>
           Làm mới
         </Button>
         <Button
           type="primary"
-          icon={<PlusOutlined />}
+          icon={<Icon glyph={Plus} />}
           onClick={() => {
             setEditing(null)
             setModalOpen(true)
