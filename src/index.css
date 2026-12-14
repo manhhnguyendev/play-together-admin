@@ -463,6 +463,13 @@ body {
   min-height: 52px;
 }
 
+/* Card tools sit on the same baseline as the status pill they share the header with. */
+.pt-card-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
 .pt-card .ant-card-body {
   padding: 20px;
   padding-top: 8px;

@@ -159,6 +159,7 @@ export function TrendChart({
       <svg
         viewBox={`0 0 ${W} ${H}`}
         preserveAspectRatio="none"
+        data-export="trend"
         style={{ width: '100%', height: '100%', display: 'block' }}
         role="img"
         aria-label={`Diễn biến đơn thuê: ${formatNumber(points.reduce((sum, p) => sum + p.created, 0))} đơn tạo mới trong kỳ`}
@@ -306,10 +307,13 @@ export function Donut({
   segments,
   size = 196,
   thickness = 26,
+  onSegmentClick,
 }: {
   segments: DonutSegment[]
   size?: number
   thickness?: number
+  /** When set, each arc becomes a real control: the legend rows already navigate, and the ring should not be the one thing you cannot press. */
+  onSegmentClick?: (key: string) => void
 }) {
   const { token } = theme.useToken()
   const [active, setActive] = useState<string | null>(null)
@@ -352,7 +356,25 @@ export function Donut({
               strokeDashoffset={-offsetOf(index)}
               onMouseEnter={() => setActive(segment.key)}
               onMouseLeave={() => setActive(null)}
-              style={{ transition: 'stroke-width .18s ease' }}
+              onClick={onSegmentClick ? () => onSegmentClick(segment.key) : undefined}
+              onKeyDown={
+                onSegmentClick
+                  ? (event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault()
+                        onSegmentClick(segment.key)
+                      }
+                    }
+                  : undefined
+              }
+              tabIndex={onSegmentClick ? 0 : undefined}
+              role={onSegmentClick ? 'button' : undefined}
+              aria-label={onSegmentClick ? `${segment.label}: ${formatNumber(segment.value)} đơn` : undefined}
+              style={{
+                transition: 'stroke-width .18s ease',
+                cursor: onSegmentClick ? 'pointer' : undefined,
+                outline: 'none',
+              }}
             />
           )
         })}

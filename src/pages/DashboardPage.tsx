@@ -6,6 +6,8 @@ import {
   CircleCheck,
   ClipboardList,
   Coins,
+  Download,
+  ImageDown,
   Inbox,
   Minus,
   RefreshCw,
@@ -14,7 +16,7 @@ import {
 } from 'lucide-react'
 import { Button, Card, Col, Row, Segmented, Tooltip, Typography, theme } from 'antd'
 import { useMemo, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { adminService, opsService } from '@/api/admin'
 import { adminKeys, opsKeys } from '@/api/keys'
 import type {
@@ -36,6 +38,7 @@ import { TableEmpty } from '@/components/TableEmpty'
 import { auditDetailSummary } from '@/lib/auditSummary'
 import { statusHue } from '@/lib/chartHues'
 import { buildOrderSeries } from '@/lib/dashboardSeries'
+import { downloadText, exportChartImage, seriesToCsv } from '@/lib/exportSeries'
 import { formatDateTime, formatMoney, formatNumber, formatRelative } from '@/lib/format'
 import { AUDIT_ACTION_LABELS, formatBasisPoints, labelOf, statusLabel } from '@/lib/labels'
 
@@ -80,6 +83,7 @@ const formatRating = (value: number): string =>
 
 export default function DashboardPage() {
   const [period, setPeriod] = useState<Period>('week')
+  const navigate = useNavigate()
   const tier = tierOf(useAdminStore((state) => state.user))
   const { token } = theme.useToken()
   const days = PERIODS.find((item) => item.value === period)?.days ?? 0
@@ -171,6 +175,15 @@ export default function DashboardPage() {
     }
     if (canAudit) void auditQuery.refetch()
     if (canMoney) void heldEscrowsQuery.refetch()
+  }
+
+  // Both exports read the same buckets the chart draws, so the file and the picture cannot disagree with
+  // the screen. They only appear once there is a series to export.
+  const hasSeries = points.some((point) => point.created > 0 || point.settled > 0)
+  const exportCsv = () => downloadText(`don-thue-${period}.csv`, seriesToCsv(points))
+  const exportImage = async () => {
+    const svg = document.querySelector<SVGSVGElement>('.pt-trend-plot > svg[data-export="trend"]')
+    if (svg) await exportChartImage(svg, `don-thue-${period}`)
   }
 
   const queueItems = [
@@ -373,7 +386,33 @@ export default function DashboardPage() {
               className="pt-card pt-trend-card"
               style={{ height: '100%' }}
               title="Diễn biến đơn thuê"
-              extra={<span className="pt-status" data-tone="default">{days === 0 ? 'Theo giờ' : 'Theo ngày'}</span>}
+              extra={
+                <span className="pt-card-tools">
+                  <span className="pt-status" data-tone="default">{days === 0 ? 'Theo giờ' : 'Theo ngày'}</span>
+                  {hasSeries ? (
+                    <>
+                      <Tooltip title="Tải bảng số liệu (CSV)">
+                        <Button
+                          type="text"
+                          size="small"
+                          icon={<Icon glyph={Download} size={15} />}
+                          aria-label="Tải bảng số liệu CSV"
+                          onClick={exportCsv}
+                        />
+                      </Tooltip>
+                      <Tooltip title="Tải ảnh biểu đồ">
+                        <Button
+                          type="text"
+                          size="small"
+                          icon={<Icon glyph={ImageDown} size={15} />}
+                          aria-label="Tải ảnh biểu đồ"
+                          onClick={() => void exportImage()}
+                        />
+                      </Tooltip>
+                    </>
+                  ) : null}
+                </span>
+              }
               styles={{ body: { gap: 12 } }}
             >
               <QueryError error={seriesQuery.error} />
@@ -434,6 +473,7 @@ export default function DashboardPage() {
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 16, flexWrap: 'wrap', width: '100%' }}>
                 <Donut
                   size={184}
+                  onSegmentClick={canOrders ? (key) => navigate(`/orders?status=${key}`) : undefined}
                   segments={orderRows.map((row) => ({
                     key: row.status,
                     label: statusLabel(row.status),
