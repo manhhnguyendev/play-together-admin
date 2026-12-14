@@ -132,6 +132,26 @@ describe('motion contract', () => {
     expect(block).toMatch(/\.pt-icon-spin\s*\{[^}]*animation:\s*none/)
   })
 
+  /**
+   * AntD animates the sider and the menu root with `transition: width`, so a collapse reflows the whole
+   * console for 200ms. Measured on the running page, the only menu node that renders afterwards animates
+   * `border-color, background-color` (paint, no reflow) and there is no submenu or popup node at all, so
+   * the remaining `.ant-menu` rules that name layout properties never meet an element. This block is what
+   * keeps that true; without it the rail goes back to reflowing.
+   */
+  it('snaps the sider instead of animating its width', () => {
+    const block = css.match(/\.pt-sider\.ant-layout-sider,[\s\S]*?\n\}/)?.[0] ?? ''
+    for (const selector of [
+      '.pt-sider .ant-layout-sider-children',
+      'ul.pt-nav.ant-menu',
+      'ul.pt-nav.ant-menu .ant-menu-item-icon',
+      'ul.pt-nav.ant-menu .ant-menu-title-content',
+    ]) {
+      expect(block, selector).toContain(selector)
+    }
+    expect(block).toMatch(/transition:\s*none/)
+  })
+
   it.each(['light', 'dark'] as const)('%s ships no overshoot easing', (mode) => {
     for (const name of ['motionEaseOutBack', 'motionEaseInBack'] as const) {
       const points = tokenOf(mode, name).match(/-?[\d.]+/g)!.map(Number)

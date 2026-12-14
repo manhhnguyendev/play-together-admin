@@ -307,17 +307,19 @@ export default function DashboardPage() {
         </Col>
         <Col xs={24} sm={12} xl={6}>
           <KpiSurface
-            loading={statsQuery.isLoading}
+            loading={statsQuery.isLoading || kpisQuery.isLoading}
             icon={<Icon glyph={ClipboardList} size={18} />}
             hue="#4096FF"
-            label="Đơn thuê"
-            value={stats?.orders.total ?? 0}
+            label={`Đơn thuê · ${periodLabel}`}
+            value={kpis?.orders.created ?? 0}
             format={formatNumber}
             to={canOrders ? '/orders' : undefined}
           >
             {canOrders ? <Sparkline values={points.map((point) => point.created)} color="#4096FF" /> : null}
+            {/* The headline is a flow inside the selected period; these two are the live stock, so they
+                carry their own scope words instead of borrowing the tile's. */}
             <span style={{ color: token.colorTextSecondary }}>
-              {formatNumber(stats?.orders.active ?? 0)} đang chạy · {formatNumber(stats?.orders.completed ?? 0)} hoàn thành
+              {formatNumber(stats?.orders.total ?? 0)} tất cả · {formatNumber(stats?.orders.active ?? 0)} đang chạy
             </span>
           </KpiSurface>
         </Col>
