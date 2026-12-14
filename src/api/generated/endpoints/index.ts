@@ -16,5 +16,6 @@ export * from './ratings/ratings';
 export * from './recommendations/recommendations';
 export * from './reports/reports';
 export * from './search-history/search-history';
+export * from './uploads/uploads';
 export * from './users/users';
 export * from './wallet/wallet';

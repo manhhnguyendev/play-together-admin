@@ -27,6 +27,16 @@ export interface OrderView {
      * @nullable
      */
   playerPayout: number | null;
+  /**
+     * VND of the booked service actually settled
+     * @nullable
+     */
+  settledAmount: number | null;
+  /**
+     * VND returned to the hirer from escrow
+     * @nullable
+     */
+  refundedAmount: number | null;
   message: string;
   /** @nullable */
   reason: string | null;

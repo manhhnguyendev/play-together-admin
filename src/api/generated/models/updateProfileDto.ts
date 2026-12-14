@@ -18,6 +18,7 @@ export interface UpdateProfileDto {
   /** @maxLength 100 */
   city?: string;
   gender?: UpdateProfileDtoGender;
+  /** Absolute http(s) URL or a root-relative path returned by POST /uploads */
   avatarUrl?: string;
   /** @maxLength 1000 */
   bio?: string;

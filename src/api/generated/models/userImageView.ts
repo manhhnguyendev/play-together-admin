@@ -9,5 +9,10 @@
 export interface UserImageView {
   id: string;
   url: string;
+  /**
+     * Grid-sized copy when the server made one; fall back to `url` when it is null
+     * @nullable
+     */
+  thumbUrl: string | null;
   createdAt: string;
 }
