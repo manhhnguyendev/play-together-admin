@@ -32,7 +32,7 @@ import { TableCard } from '@/components/TableCard'
 import { TableEmpty } from '@/components/TableEmpty'
 import { useApiMutation } from '@/hooks/useApiMutation'
 import { usePagedQuery } from '@/hooks/usePagedQuery'
-import { isStorableImageUrl, resolveAssetUrl } from '@/lib/assets'
+import { gridImageSource, isStorableImageUrl, resolveAssetUrl } from '@/lib/assets'
 import { trimOrUndefined } from '@/lib/forms'
 import { formatDateTime, formatMoney, formatNumber } from '@/lib/format'
 
@@ -125,7 +125,7 @@ export default function CharitiesPage() {
       dataIndex: 'organizationName',
       render: (_, row) => (
         <Space>
-          <Avatar src={resolveAssetUrl(row.avatarUrl)} shape="square">
+          <Avatar src={gridImageSource(row.avatarThumbUrl, row.avatarUrl)} shape="square">
             {row.organizationName.slice(0, 1)}
           </Avatar>
           <span>

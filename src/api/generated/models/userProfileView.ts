@@ -22,6 +22,11 @@ export interface UserProfileView {
   email?: string;
   /** @nullable */
   avatarUrl?: string | null;
+  /**
+     * Grid-sized copy of the avatar; fall back to `avatarUrl` when it is null
+     * @nullable
+     */
+  avatarThumbUrl?: string | null;
   /** @nullable */
   city?: string | null;
   gender: UserProfileViewGender;

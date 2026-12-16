@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { brandThemes, type ResolvedTheme } from '@/theme'
+import { ACCENTS, DEFAULT_ACCENT, type AccentKey } from '@/accent'
+import { brandThemes, buildTheme, type ResolvedTheme } from '@/theme'
 import css from '../index.css?raw'
 
 /**
@@ -123,6 +124,103 @@ describe('icon family', () => {
       .filter((n) => n !== '../components/Icon.tsx')
       .filter((n) => sources[n].includes("from 'lucide-react'") && !sources[n].includes('@/components/Icon'))
     expect(offenders).toEqual([])
+  })
+})
+
+describe('list imagery', () => {
+  const sources = import.meta.glob<string>('../**/*.tsx', {
+    query: '?raw',
+    import: 'default',
+    eager: true,
+  })
+
+  /**
+   * The API stores a 320px WebP beside every picture it hosts, and a table of forty of them is the
+   * page that most needs it. Reaching for `avatarUrl` directly still renders, which is why this is a
+   * gate rather than a code-review note.
+   */
+  it('draws every row avatar from the grid copy', () => {
+    const offenders = Object.keys(sources)
+      // The charity editor previews the exact string being typed, so it has no copy to prefer.
+      .filter((n) => !n.endsWith('/CharitiesPage.tsx'))
+      .filter((n) => /<Avatar[^>]*resolveAssetUrl\([^)]*[aA]vatarUrl/.test(sources[n] ?? ''))
+    expect(offenders).toEqual([])
+  })
+
+  it('prefers the copy at both row cells the console lists', () => {
+    expect(sources['../pages/UsersPage.tsx']).toContain('gridImageSource(user.avatarThumbUrl, user.avatarUrl)')
+    expect(sources['../pages/CharitiesPage.tsx']).toContain('gridImageSource(row.avatarThumbUrl, row.avatarUrl)')
+  })
+})
+
+describe('accent ramps', () => {
+  const keys = Object.keys(ACCENTS) as AccentKey[]
+  const tokenOfAccent = (accent: AccentKey, mode: ResolvedTheme) =>
+    (buildTheme(mode, accent).token ?? {}) as Record<string, string>
+  const compOfAccent = (accent: AccentKey, mode: ResolvedTheme, component: string, name: string) =>
+    String(((buildTheme(mode, accent).components ?? {}) as Record<string, Record<string, string>>)[component]?.[name])
+
+  it('offers more than the brand hue and starts with it', () => {
+    expect(keys.length).toBeGreaterThanOrEqual(4)
+    expect(keys[0]).toBe(DEFAULT_ACCENT)
+    expect(ACCENTS[DEFAULT_ACCENT].label).toBe('Tím')
+  })
+
+  it.each(keys)('%s fills a button with a legible white label in both canvases', (key) => {
+    const l = tokenOfAccent(key, 'light')
+    const d = tokenOfAccent(key, 'dark')
+    // AntD's dark algorithm re-shades the seed before it reaches the fill (docs §58 measured 0.87).
+    expect(ratio(toRgb('#FFFFFF'), toRgb(d.colorPrimary).map((v) => v * DARK_RESHADE)), `${key} dark fill`)
+      .toBeGreaterThanOrEqual(FLOOR)
+    expect(ratio(toRgb('#FFFFFF'), toRgb(l.colorPrimary)), `${key} light fill`).toBeGreaterThanOrEqual(FLOOR)
+  })
+
+  it.each(keys)('%s writes its accent ink legibly on the grounds it is used on', (key) => {
+    const light = ACCENTS[key].light
+    const dark = ACCENTS[key].dark
+    expect(ratio(toRgb(light.ink), toRgb(LIGHT_CARD)), `${key} light ink on card`).toBeGreaterThanOrEqual(FLOOR)
+    expect(ratio(toRgb(light.ink), toRgb(light.tint)), `${key} light ink on tint`).toBeGreaterThanOrEqual(FLOOR)
+    expect(ratio(toRgb(dark.ink), toRgb(DARK_CARD)), `${key} dark ink on card`).toBeGreaterThanOrEqual(FLOOR)
+    expect(ratio(toRgb(dark.ink), toRgb(dark.tint)), `${key} dark ink on tint`).toBeGreaterThanOrEqual(FLOOR)
+    expect(ratio(toRgb(dark.tabInk), toRgb(DARK_CARD)), `${key} dark tab ink on card`).toBeGreaterThanOrEqual(FLOOR)
+  })
+
+  it.each(keys)('%s reaches the stylesheet through the same ramp the theme uses', (key) => {
+    // A hue the AntD tokens know but the CSS does not would leave half the console violet on selection.
+    const declared = [
+      ACCENTS[key].light.seed,
+      ACCENTS[key].dark.seed,
+      ACCENTS[key].light.ink,
+      ACCENTS[key].dark.ink,
+    ]
+    for (const hex of declared) {
+      expect(hex).toMatch(/^#[0-9a-fA-F]{6}$/)
+    }
+    expect(compOfAccent(key, 'light', 'Menu', 'itemSelectedColor')).toBe(ACCENTS[key].light.ink)
+    expect(compOfAccent(key, 'dark', 'Menu', 'itemSelectedBg')).toBe(ACCENTS[key].dark.tint)
+    expect(compOfAccent(key, 'dark', 'Tabs', 'itemSelectedColor')).toBe(ACCENTS[key].dark.tabInk)
+  })
+
+  it('keeps the shipped brand values for the default accent', () => {
+    // The palette picker must not move the console nobody chose to re-dress.
+    expect(buildTheme('light', DEFAULT_ACCENT)).toEqual(brandThemes.light)
+    expect(buildTheme('dark', DEFAULT_ACCENT)).toEqual(brandThemes.dark)
+    expect(ACCENTS[DEFAULT_ACCENT].dark.link).toBe(tokenOf('dark', 'colorLink'))
+  })
+
+  it('paints the brand hue only through custom properties', () => {
+    // Any rule that hardcodes a hue keeps it after somebody picks another accent. A literal is only
+    // allowed where a custom property declares its fallback — the values that dress the page before the
+    // store runs — and for the `purple` status tone, which is a data category rather than chrome.
+    const offenders = css
+      .split('\n')
+      .map((line, index) => ({ line, number: index + 1 }))
+      .filter(({ line }) => /#6E64F0|#6e64f0|#473EB0|#473eb0|#BCB3FF|#bcb3ff|#A9A2F7|#a9a2f7|#C4BDFB|#c4bdfb|#5B51D8|#5b51d8|rgba\(110, 100, 240/i.test(line))
+      .filter(({ line }) => !/^\s*--pt-[a-z0-9-]+:\s*\S/.test(line))
+      .filter(({ line }) => !/\.pt-status\[data-tone='purple'\]/.test(line))
+    expect(offenders).toEqual([])
+    expect(css).toContain('var(--pt-accent-rgb)')
+    expect(css).toContain('var(--pt-grad-1)')
   })
 })
 

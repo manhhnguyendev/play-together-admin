@@ -85,6 +85,16 @@ On Windows, Git Bash rewrites a leading-slash value into a Windows path, so a ma
 - Chế độ giao diện có ba lựa chọn **Sáng / Tối / Theo hệ thống** trong bộ chọn Segmented ở góc phải
   header, lưu trong `localStorage` (`pt_admin_theme`); mặc định là theo hệ thống và đổi theo OS ngay
   khi OS chuyển.
+- Cạnh đó là nút **Màu nhấn** (glyph bảng màu) cho chọn một trong sáu sắc độ — Tím (mặc định, giữ nguyên
+  từng hex đang ship), Xanh dương, Xanh cổ vịt, Xanh lá, Hổ phách, Hồng đỏ — lưu ở khóa riêng
+  `pt_admin_accent` nên đổi màu không đụng chế độ sáng/tối và ngược lại. `src/accent.ts` là bảng duy nhất:
+  mỗi sắc độ có hai "ramp" (sáng + tối) gồm màu lót, màu mực, nền khi chọn, nền khi hover, cặp RGB cho
+  lớp wash và bốn điểm dừng của dải login/hero. `buildTheme(mode, accent)` rót ramp vào token AntD, còn
+  `applyDocumentTheme` ghi mười ba biến `--pt-*` lên `documentElement`, nên `src/index.css` không còn
+  literal tím nào ngoài khối khai báo biến (để trang đúng màu trước khi React chạy) và tone trạng thái
+  `purple` — cái đó là dữ liệu, không phải giao diện. `designContract.spec.ts` đo lại contrast *từng sắc
+  độ* trên cả hai nền (nhãn trắng trên nút, mực accent trên card/tint), nên thêm màu mới mà dưới 4.5:1 là
+  test đỏ ngay.
 - Header hiển thị trạng thái nền tảng thật: chip "API đang hoạt động / Đang nối API… / Mất kết nối API"
   đọc từ `GET /api/v2/health` (polling 60s) nằm ở footer. Nút thu/giãn thanh điều hướng nằm ở mép trái
   header, cùng hàng với breadcrumb.

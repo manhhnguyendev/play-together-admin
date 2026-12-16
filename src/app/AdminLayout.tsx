@@ -12,6 +12,7 @@ import {
   MessageSquareText,
   Monitor,
   Moon,
+  Palette,
   PanelLeftClose,
   PanelLeftOpen,
   ScrollText,
@@ -28,10 +29,12 @@ import type { MenuProps } from 'antd'
 import { useState, type ReactNode } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { healthControllerCheck } from '@/api/generated/endpoints/health/health'
+import { ACCENTS, type AccentKey } from '@/accent'
 import { useAdminStore } from '@/auth/store'
 import { canOpenPath, canOpenSection, sectionOf, tierOf, visibleSections } from '@/auth/permissions'
 import { BrandMark } from '@/components/BrandMark'
 import { Icon } from '@/components/Icon'
+import { useAccent } from '@/lib/accentMode'
 import { ADMIN_TIER_LABELS } from '@/lib/labels'
 import { NAV_GROUPS, SECTION_META } from '@/lib/sections'
 import { useResolvedTheme, useThemeMode, type ThemeMode } from '@/lib/themeMode'
@@ -68,7 +71,19 @@ export function AdminLayout() {
   const [collapsed, setCollapsed] = useState(false)
   const mode = useThemeMode((state) => state.mode)
   const setMode = useThemeMode((state) => state.setMode)
+  const accent = useAccent((state) => state.accent)
+  const setAccent = useAccent((state) => state.setAccent)
   const resolved = useResolvedTheme()
+
+  const accentItems: MenuProps['items'] = Object.entries(ACCENTS).map(([key, ramp]) => ({
+    key,
+    label: (
+      <span className="pt-accent-item">
+        <span className="pt-accent-dot" style={{ background: ramp.light.seed }} aria-hidden="true" />
+        <span>{ramp.label}</span>
+      </span>
+    ),
+  }))
 
   const health = useQuery({
     queryKey: ['ops', 'health'],
@@ -179,6 +194,25 @@ export function AdminLayout() {
               options={THEME_OPTIONS}
               aria-label="Chế độ giao diện"
             />
+            <Dropdown
+              trigger={['click']}
+              placement="bottomRight"
+              menu={{
+                items: accentItems,
+                selectable: true,
+                selectedKeys: [accent],
+                onClick: ({ key }) => setAccent(key as AccentKey),
+              }}
+            >
+              <Tooltip title="Màu nhấn">
+                <Button
+                  type="text"
+                  className="pt-accent-btn"
+                  aria-label="Chọn màu nhấn"
+                  icon={<Icon glyph={Palette} size={15} />}
+                />
+              </Tooltip>
+            </Dropdown>
             <span className="pt-header-divider" aria-hidden="true" />
             <Dropdown
               trigger={['click']}

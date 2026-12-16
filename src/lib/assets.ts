@@ -18,6 +18,18 @@ export function resolveAssetUrl(url: string | null | undefined): string | undefi
 }
 
 /**
+ * A list cell draws a face or a logo at 40–64px. When the server made a 320px copy of the picture, use
+ * it; an external photo (a Google avatar) has no copy, and a picture that never needed one has none
+ * either, so the original is the fallback rather than an empty frame.
+ */
+export function gridImageSource(
+  thumbnail: string | null | undefined,
+  full: string | null | undefined,
+): string | undefined {
+  return resolveAssetUrl(thumbnail ?? full)
+}
+
+/**
  * What the `avatarUrl` field accepts: an absolute http(s) URL, or a root-relative path such as
  * `/uploads/2026-11/x.jpg` — the shape the upload button writes. AntD's built-in `type: 'url'` rule
  * rejects the second shape, which is why the console had to keep pasting absolute links.

@@ -14,6 +14,11 @@ export interface CharityView {
   organizationName: string;
   /** @nullable */
   avatarUrl: string | null;
+  /**
+     * Grid-sized copy of the logo; fall back to `avatarUrl` when it is null
+     * @nullable
+     */
+  avatarThumbUrl: string | null;
   /** @nullable */
   information: string | null;
   /** @nullable */

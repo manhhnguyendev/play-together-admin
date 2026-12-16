@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 // assert the exact joined URL.
 vi.mock('@/api/client', () => ({ API_URL: 'https://api.test/api/v2' }))
 
-const { assetOrigin, isStorableImageUrl, resolveAssetUrl } = await import('@/lib/assets')
+const { assetOrigin, gridImageSource, isStorableImageUrl, resolveAssetUrl } = await import('@/lib/assets')
 
 describe('asset URLs', () => {
   it('strips the version prefix from the API origin', () => {
@@ -25,6 +25,30 @@ describe('asset URLs', () => {
     expect(resolveAssetUrl(null)).toBeUndefined()
     expect(resolveAssetUrl(undefined)).toBeUndefined()
     expect(resolveAssetUrl('')).toBeUndefined()
+  })
+})
+
+describe('gridImageSource', () => {
+  it('prefers the copy the server made', () => {
+    expect(
+      gridImageSource('/uploads/2026-12/9f0c-7b2-thumb.webp', '/uploads/2026-12/9f0c-7b2.png'),
+    ).toBe('https://api.test/uploads/2026-12/9f0c-7b2-thumb.webp')
+  })
+
+  it('falls back to the original when there is no copy', () => {
+    expect(gridImageSource(null, '/uploads/2026-12/9f0c-7b2.png')).toBe(
+      'https://api.test/uploads/2026-12/9f0c-7b2.png',
+    )
+    expect(gridImageSource(undefined, '/uploads/2026-12/9f0c-7b2.png')).toBe(
+      'https://api.test/uploads/2026-12/9f0c-7b2.png',
+    )
+  })
+
+  it('passes a Google photo through and stays undefined when there is no picture at all', () => {
+    expect(gridImageSource(null, 'https://lh3.googleusercontent.com/a/ACg8ocQ')).toBe(
+      'https://lh3.googleusercontent.com/a/ACg8ocQ',
+    )
+    expect(gridImageSource(null, null)).toBeUndefined()
   })
 })
 

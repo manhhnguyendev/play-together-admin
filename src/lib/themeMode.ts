@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { applyAccentValues, useAccent } from '@/lib/accentMode'
 import { canvasColor, type ResolvedTheme } from '@/theme'
 
 export type ThemeMode = 'light' | 'dark' | 'system'
@@ -48,10 +49,12 @@ function applyDocumentTheme(): void {
   const resolved = resolveTheme(mode, systemDark)
   document.documentElement.dataset.theme = resolved
   document.documentElement.style.setProperty('--pt-canvas', canvasColor[resolved])
+  applyAccentValues(resolved, useAccent.getState().accent)
 }
 
 schemeQuery?.addEventListener('change', (event) => {
   useThemeMode.setState({ systemDark: event.matches })
 })
 useThemeMode.subscribe(applyDocumentTheme)
+useAccent.subscribe(applyDocumentTheme)
 applyDocumentTheme()

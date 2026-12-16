@@ -16,7 +16,7 @@ import {
 import { ConfirmReasonModal } from '@/components/ConfirmReasonModal'
 import { FilterCard } from '@/components/FilterCard'
 import { PageHeader } from '@/components/PageHeader'
-import { resolveAssetUrl } from '@/lib/assets'
+import { gridImageSource } from '@/lib/assets'
 import { QueryError } from '@/components/QueryError'
 import { StatusTag, ToneTag } from '@/components/StatusTag'
 import { TableCard } from '@/components/TableCard'
@@ -133,7 +133,9 @@ export default function UsersPage() {
       width: 260,
       render: (_, user) => (
         <Space>
-          <Avatar src={resolveAssetUrl(user.avatarUrl)}>{user.name.slice(0, 1)}</Avatar>
+          <Avatar src={gridImageSource(user.avatarThumbUrl, user.avatarUrl)}>
+            {user.name.slice(0, 1)}
+          </Avatar>
           <span style={{ display: 'block', minWidth: 0, maxWidth: 190 }}>
             <Typography.Text ellipsis style={{ display: 'block', maxWidth: 190 }}>
               {canOpenDossier(viewerTier) ? <Link to={`/users/${user.id}`}>{user.name}</Link> : user.name}
